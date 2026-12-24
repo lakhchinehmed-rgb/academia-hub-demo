@@ -10,7 +10,7 @@ export async function onRequestGet({ request, env }) {
     if (!user) return fail("يلزم تسجيل الدخول.", 401);
     let rows;
     if (requireRole(user, ["admin","staff"])) {
-      rows = await env.DB.prepare("SELECT id,public_code,student_id,researcher_id,service_type,title,specialty,methodology,language,brief,budget_amount,currency,requested_deadline,status,created_at,updated_at FROM orders ORDER BY created_at DESC LIMIT 200").all();
+      rows = await env.DB.prepare("SELECT id,public_code,student_id,researcher_id,service_type,title,specialty,methodology,language,brief,budget_amount,currency,requested_deadline,details_json,status,created_at,updated_at FROM orders ORDER BY created_at DESC LIMIT 200").all();
     } else if (user.role === "researcher") {
       rows = await env.DB.prepare("SELECT id,public_code,student_id,researcher_id,service_type,title,specialty,methodology,language,brief,budget_amount,currency,requested_deadline,status,created_at,updated_at FROM orders WHERE researcher_id=? ORDER BY created_at DESC LIMIT 200").bind(user.id).all();
     } else {
