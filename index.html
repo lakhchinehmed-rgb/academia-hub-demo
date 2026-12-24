@@ -10,14 +10,14 @@
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="#" data-page="overview"><span class="brand-mark">A</span><span><b>Academia <i>Hub</i></b><small>مساحتك الأكاديمية</small></span></a>
-    <div class="role-switch"><label for="roleSelect">تجربة المنصة بصفتك</label><select id="roleSelect"><option value="student">طالب / عميل</option><option value="researcher">باحث / مقدم خدمة</option><option value="staff">فريق المنصة</option><option value="admin">مدير النظام</option></select></div>
     <div class="nav-label">القائمة الرئيسية</div>
     <nav id="nav">
       <button class="nav-item active" data-page="overview"><span>⌂</span> نظرة عامة</button>
       <button class="nav-item" data-page="services"><span>▦</span> الخدمات الأكاديمية</button>
+      <button class="nav-item" data-page="surveys"><span>☷</span> إعداد الاستبيانات</button>
       <button class="nav-item" data-page="researchers"><span>♙</span> الباحثون والخبراء</button>
-      <button class="nav-item" data-page="orders"><span>▤</span> طلباتي ومشاريعي <em id="orderCount">2</em></button>
-      <button class="nav-item" data-page="messages"><span>▧</span> غرف المحادثة <em>2</em></button>
+      <button class="nav-item" data-page="orders"><span>▤</span> طلباتي ومشاريعي <em id="orderCount">0</em></button>
+      <button class="nav-item" data-page="messages"><span>▧</span> غرف المحادثة </button>
       <button class="nav-item" data-page="library"><span>▣</span> المكتبة الأكاديمية</button>
       <button class="nav-item" data-page="payments"><span>◈</span> المدفوعات</button>
       <div class="nav-label extra-label">إدارة المنصة</div>
@@ -29,13 +29,14 @@
 
   <main class="main">
     <header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div class="crumb">Academia Hub <span>/</span> <b id="pageTitle">نظرة عامة</b></div>
-      <div class="top-actions"><button class="lang-btn" id="langBtn">AR ▾</button><button class="icon-btn notification" id="notifyBtn">♧<i></i></button><div class="user-chip"><div class="avatar">أ</div><div><b id="userName">أحمد محمد</b><small id="userRole">طالب جامعي</small></div><span>⌄</span></div></div>
+      <div class="top-actions"><button class="btn btn-outline btn-small" id="authButton">تسجيل الدخول</button><button class="lang-btn" id="langBtn">AR ▾</button><button class="icon-btn notification" id="notifyBtn">♧<i></i></button><div class="user-chip"><div class="avatar">أ</div><div><b id="userName">أحمد محمد</b><small id="userRole">طالب جامعي</small></div><span>⌄</span></div></div>
     </header>
     <div class="content" id="content"></div>
-    <footer>© 2026 Academia Hub <span>نسخة تجريبية تفاعلية — البيانات محلية على هذا الجهاز</span></footer>
+    <footer>© 2026 Academia Hub <span>نسخة تجريبية — الحسابات والطلبات تتطلب اتصالاً بالخادم</span></footer>
   </main>
 </div>
 <div class="toast" id="toast"></div>
 <div class="modal-backdrop" id="modalBackdrop"><div class="modal" id="modal"><button class="modal-close" id="modalClose">×</button><div id="modalBody"></div></div></div>
+<script src="https://unpkg.com/lucide@latest"></script>
 <script src="app.js"></script>
 </body></html>

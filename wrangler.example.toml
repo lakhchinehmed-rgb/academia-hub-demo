@@ -1,0 +1,29 @@
+# Cloudflare Pages / Workers configuration example.
+# Replace the database IDs with the IDs from your own Cloudflare account.
+# Never commit API tokens, passwords, or other secrets.
+
+name = "academia-hub"
+compatibility_date = "2026-12-24"
+pages_build_output_dir = "./"
+
+[env.preview]
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "academia-hub-preview-db"
+database_id = "REPLACE_WITH_PREVIEW_D1_DATABASE_ID"
+
+[env.production]
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "academia-hub-db"
+database_id = "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID"
+
+# R2 is intentionally deferred. When private file uploads are implemented,
+# create a private bucket and add an R2 binding named FILES separately.
+# [[env.preview.r2_buckets]]
+# binding = "FILES"
+# bucket_name = "academia-hub-preview-files"
+#
+# [[env.production.r2_buckets]]
+# binding = "FILES"
+# bucket_name = "academia-hub-private-files"

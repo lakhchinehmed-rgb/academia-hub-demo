@@ -1,0 +1,54 @@
+name: Validate Academia Hub
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feature/**"]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          find functions -type f -name "*.js" -print0 | xargs -0 -n1 node --check
+      - name: Parse HTML
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class DocumentCheck(HTMLParser):
+              pass
+          parser = DocumentCheck()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          parser.close()
+          print("index.html parsed successfully")
+          PY
+      - name: Validate D1 schema
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.executescript(Path("schema.sql").read_text(encoding="utf-8"))
+          print("schema.sql executed successfully")
+          PY
+      - name: Validate Wrangler example TOML
+        run: |
+          python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+          config = tomllib.loads(Path("wrangler.example.toml").read_text(encoding="utf-8"))
+          assert config["env"]["preview"]["d1_databases"][0]["binding"] == "DB"
+          assert config["env"]["production"]["d1_databases"][0]["binding"] == "DB"
+          assert "r2_buckets" not in config
+          print("Wrangler TOML parsed; Preview and Production D1 bindings are configured")
+          PY
