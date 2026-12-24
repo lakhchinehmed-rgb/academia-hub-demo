@@ -36,13 +36,15 @@ export async function onRequestPost({ request, env }) {
     const language = safeText(body.language, 40);
     const deadline = safeText(body.deadline, 10);
     const budget = body.budget === null || body.budget === undefined || body.budget === "" ? null : Number(body.budget);
+    const details = body.details && typeof body.details === "object" && !Array.isArray(body.details) ? JSON.stringify(body.details) : null;
+    if (details && details.length > 16000) return fail("تفاصيل النموذج طويلة جداً.");
     if (title.length < 3 || brief.length < 10 || !service) return fail("عنوان الطلب وتفاصيله ونوع الخدمة مطلوبة.");
     if (budget !== null && (!Number.isSafeInteger(budget) || budget < 0 || budget > 100000000)) return fail("قيمة الميزانية غير صحيحة.");
     if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return fail("صيغة الموعد غير صحيحة.");
     const id = crypto.randomUUID();
     const code = "AH-" + crypto.randomUUID().replace(/-/g,"").slice(0,8).toUpperCase();
-    await env.DB.prepare("INSERT INTO orders (id,public_code,student_id,service_type,title,specialty,methodology,language,brief,budget_amount,requested_deadline) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
-      .bind(id,code,user.id,service,title,specialty,methodology,language,brief,budget,deadline || null).run();
+    await env.DB.prepare("INSERT INTO orders (id,public_code,student_id,service_type,title,specialty,methodology,language,brief,budget_amount,requested_deadline,details_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(id,code,user.id,service,title,specialty,methodology,language,brief,budget,deadline || null,details).run();
     await env.DB.prepare("INSERT INTO audit_logs (id,actor_id,action,entity_type,entity_id) VALUES (?,?,?,?,?)")
       .bind(crypto.randomUUID(),user.id,"order.created","order",id).run();
     return json({ order: { id, publicCode: code, title, serviceType: service, status: "submitted" } }, 201);
