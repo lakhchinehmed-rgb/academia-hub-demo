@@ -74,7 +74,7 @@ function newOrder(serviceType=""){
   </form>`);
   const form=$("#newOrderForm"), deadline=$("#orderDeadline");
   if(deadline){const today=new Date();deadline.min=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10)}
-  form.onsubmit=e=>{
+  form.onsubmit=async e=>{
     e.preventDefault();
     const fd=new FormData(form), title=String(fd.get("title")||"").trim(), brief=String(fd.get("brief")||"").trim();
     const budgetRaw=String(fd.get("budget")||"").trim(), budget=budgetRaw?Number(budgetRaw):0;
@@ -82,8 +82,7 @@ function newOrder(serviceType=""){
     if(budgetRaw&&(!Number.isSafeInteger(budget)||budget<1||budget>100000000)){toast("تحقق من قيمة الميزانية المدخلة");return}
     const due=String(fd.get("deadline")||"");
     if(due&&due<deadline.min){toast("الموعد المطلوب لا يمكن أن يكون في الماضي");return}
-    const nextNumber=Math.max(1024,...orders.map(o=>Number(String(o.id||"").replace(/^AH-/,""))||0))+1;
-    submitRequest({title,serviceType:String(fd.get("service")||""),specialty:String(fd.get("specialty")||""),methodology:String(fd.get("method")||""),language:String(fd.get("language")||""),brief,budget:budget||null,deadline:due||null,details:{}});
+    await submitRequest({title,serviceType:String(fd.get("service")||""),specialty:String(fd.get("specialty")||""),methodology:String(fd.get("method")||""),language:String(fd.get("language")||""),brief,budget:budget||null,deadline:due||null,details:{}});
     save();closeModal();nav("orders");toast("تم تسجيل طلبك التجريبي بنجاح");
   };
 }
