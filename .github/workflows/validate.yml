@@ -1,0 +1,34 @@
+name: Validate frontend
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feature/**"]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check app.js
+      - name: Check HTML structure can be parsed
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class DocumentCheck(HTMLParser):
+              pass
+
+          parser = DocumentCheck()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          parser.close()
+          print("index.html parsed successfully")
+          PY
