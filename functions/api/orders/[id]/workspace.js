@@ -81,3 +81,38 @@ export async function onRequestPost({request,env,params}){
     return fail("نوع العملية غير معروف.");
   }catch(e){if(String(e).includes("UNIQUE"))return fail("هذا السجل موجود مسبقاً.",409);return fail("تعذر حفظ بيانات مساحة المذكرة.",503);}
 }
+
+export async function onRequestPatch({request,env,params}){
+  if(!sameOrigin(request))return fail("مصدر الطلب غير مسموح.",403);
+  const user=await getUser(request,env);if(!user)return fail("يلزم تسجيل الدخول.",401);
+  try{
+    const order=await findOrder(env,params.id);if(!order||!canAccess(order,user))return fail("الطلب غير موجود أو لا تملك صلاحية التعديل.",404);
+    const body=await readJson(request,5000),action=safeText(body.action,30),status=safeText(body.status,40);
+    if(action==="chapter_status"){
+      const allowed=["not_started","in_progress","submitted","revision_requested","approved"];
+      if(!allowed.includes(status))return fail("حالة الفصل غير صحيحة.");
+      const chapter=await env.DB.prepare("SELECT id,assigned_provider_id FROM thesis_chapters WHERE id=? AND order_id=?").bind(safeText(body.chapterId,64),order.id).first();
+      if(!chapter)return fail("الفصل غير موجود.",404);
+      const privileged=requireRole(user,["admin","staff"]);
+      const provider=order.researcher_id===user.id;
+      const student=order.student_id===user.id;
+      if(!privileged&&!(provider&&["in_progress","submitted"].includes(status))&&!(student&&["revision_requested","approved"].includes(status)))return fail("لا تملك صلاحية تغيير حالة هذا الفصل.",403);
+      await env.DB.prepare("UPDATE thesis_chapters SET status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(status,chapter.id).run();
+      await activity(env,order,user,"chapter.status.updated","تم تحديث حالة أحد فصول المذكرة.",{chapterId:chapter.id,status});
+      return json({success:true});
+    }
+    if(action==="milestone_status"){
+      const allowed=["planned","in_progress","submitted","approved","delayed","cancelled"];
+      if(!allowed.includes(status))return fail("حالة المرحلة غير صحيحة.");
+      const milestone=await env.DB.prepare("SELECT id FROM order_milestones WHERE id=? AND order_id=?").bind(safeText(body.milestoneId,64),order.id).first();
+      if(!milestone)return fail("المرحلة غير موجودة.",404);
+      const privileged=requireRole(user,["admin","staff"]),provider=order.researcher_id===user.id;
+      if(!privileged&&!(provider&&["in_progress","submitted","delayed"].includes(status)))return fail("لا تملك صلاحية تغيير حالة هذه المرحلة.",403);
+      await env.DB.prepare("UPDATE order_milestones SET status=?,completed_at=CASE WHEN ?='approved' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE completed_at END,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
+        .bind(status,status,milestone.id).run();
+      await activity(env,order,user,"milestone.status.updated","تم تحديث حالة مرحلة من مراحل الإنجاز.",{milestoneId:milestone.id,status});
+      return json({success:true});
+    }
+    return fail("نوع التحديث غير معروف.");
+  }catch{return fail("تعذر تحديث مساحة المذكرة.",503);}
+}
