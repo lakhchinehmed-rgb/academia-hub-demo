@@ -19,7 +19,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
-          node --check functions/api/health.js
+          find functions -type f -name "*.js" -print0 | xargs -0 -n1 node --check
       - name: Parse HTML
         run: |
           python3 - <<'PY'
