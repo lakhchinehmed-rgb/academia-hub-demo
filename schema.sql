@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS orders (
   budget_amount INTEGER CHECK (budget_amount IS NULL OR budget_amount >= 0),
   currency TEXT NOT NULL DEFAULT 'DZD' CHECK (currency = 'DZD'),
   requested_deadline TEXT,
+  details_json TEXT,
   status TEXT NOT NULL DEFAULT 'submitted'
     CHECK (status IN ('submitted','awaiting_payment','assigned','in_progress','review','completed','cancelled','rejected')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
