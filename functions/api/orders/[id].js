@@ -1,4 +1,5 @@
 import { json, fail, readJson, safeText, sameOrigin } from "../../_lib/http.js";
+import { recordConfirmedPayment } from "../../_lib/earnings.js";
 import { getUser, requireRole } from "../../_lib/auth.js";
 
 const ALLOWED = ["submitted","awaiting_payment","assigned","in_progress","review","completed","cancelled","rejected"];
@@ -37,6 +38,8 @@ export async function onRequestPatch({ request, env, params }) {
       if (!researcher) return fail("مقدم الخدمة غير موجود أو غير معتمد.", 404);
       if (researcher.availability !== "available" || Number(researcher.active_count) >= Number(researcher.max_active_orders)) return fail("مقدم الخدمة غير متاح أو بلغ الحد الأقصى لطلباته.",409);
       await env.DB.prepare("UPDATE orders SET researcher_id=?,status='assigned',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(researcher.user_id,row.id).run();
+      const confirmedPayments=await env.DB.prepare("SELECT id FROM payments WHERE order_id=? AND status='confirmed'").bind(row.id).all();
+      for(const payment of (confirmedPayments.results||[])) await recordConfirmedPayment(env,payment.id);
     } else {
       return fail("لا توجد تغييرات صالحة.");
     }
