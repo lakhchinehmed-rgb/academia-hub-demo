@@ -47,7 +47,8 @@ jobs:
           import tomllib
           from pathlib import Path
           config = tomllib.loads(Path("wrangler.example.toml").read_text(encoding="utf-8"))
-          assert config["d1_databases"][0]["binding"] == "DB"
-          assert config["r2_buckets"][0]["binding"] == "FILES"
-          print("wrangler.example.toml parsed successfully")
+          assert config["env"]["preview"]["d1_databases"][0]["binding"] == "DB"
+          assert config["env"]["production"]["d1_databases"][0]["binding"] == "DB"
+          assert "r2_buckets" not in config
+          print("Wrangler TOML parsed; Preview and Production D1 bindings are configured")
           PY
