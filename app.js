@@ -95,7 +95,25 @@ function bindPage(){
 }
 function filterServices(){let q=$("#serviceSearch").value.toLowerCase(),c=$("#serviceFilter").value;let arr=services.filter(s=>(s.title+s.desc+s.cat).toLowerCase().includes(q)&&(!c||s.cat===c));$("#serviceCards").innerHTML=serviceCards(arr);$$("[data-service]",$("#serviceCards")).forEach(b=>b.onclick=()=>newOrder(b.dataset.service))}
 function payDeposit(){openModal(`<h2>محاكاة دفع العربون</h2><div class="pay-card"><span class="tag">بيئة تجريبية</span><div class="pay-amount">5,400 دج</div><p style="font-size:11px;color:#758196;line-height:1.8">هذه عملية محاكاة فقط. لن يتم خصم أي مبلغ ولن يتم الاتصال ببوابة دفع.</p><label class="field"><span>طريقة الدفع</span><select id="demoPayMethod"><option>الدفع الإلكتروني (محاكاة)</option><option>الدفع اليدوي (إثبات تجريبي)</option></select></label><button class="btn btn-primary" style="margin-top:16px" id="confirmDemoPay">تأكيد المحاكاة</button></div>`);$("#confirmDemoPay").onclick=()=>{closeModal();toast("نجحت المحاكاة فقط — لم يتم دفع أموال حقيقية")}}
-function exportCSV(){let rows=[["رقم الطلب","العنوان","المقدم","القيمة","الحالة"],...orders.map(o=>[o.id,o.title,o.provider,o.amount,o.status])];const safeCell=v=>{let value=String(v??"").replace(/[\r\n]+/g," ");if("=+-@\t".includes(value[0]))value="'"+value;return '"'+value.replaceAll('"','""')+'"'};let csv="\uFEFF"+rows.map(r=>r.map(safeCell).join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="academia-hub-orders-demo.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("تم تصدير ملف الطلبات")}
+function exportCSV(){
+ const headers=["رقم الطلب","نوع الطلب","العنوان","الخدمة","التخصص","اللغة","المقدم","الميزانية (دج)","الموعد المطلوب","الحالة","تفاصيل النموذج"];
+ const rows=[headers,...orders.map(o=>[
+  o.id,o.requestType==="survey"?"استبيان":o.requestType==="academic"?"طلب أكاديمي":"طلب خدمة",
+  o.title,o.service||"",o.specialty||"",o.language||"",o.provider||"",o.amount||0,o.deadline||"",o.status||"",
+  JSON.stringify(o.details||{})
+ ])];
+ const safeCell=v=>{
+  let value=String(v??"").replace(/[\\r\\n]+/g," ");
+  if(value && "=+-@\\t".includes(value[0]))value="'"+value;
+  return '"'+value.replaceAll('"','""')+'"';
+ };
+ const csv="\\uFEFF"+rows.map(row=>row.map(safeCell).join(",")).join("\\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="academia-hub-orders-with-details.csv";a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ toast("تم تصدير الطلبات مع تفاصيل النماذج");
+}
 $("#nav").addEventListener("click",e=>{let b=e.target.closest("[data-page]");if(b)nav(b.dataset.page)});
 $("#roleSelect").onchange=e=>{role=e.target.value;document.body.className="role-"+role;$("#userRole").textContent={student:"طالب جامعي",researcher:"باحث / مقدم خدمة",staff:"فريق المنصة",admin:"مدير النظام"}[role];$("#userName").textContent={student:"أحمد محمد",researcher:"د. سمير بوزيان",staff:"مسؤول العمليات",admin:"مدير النظام"}[role];if(role==="admin")nav("admin");else if(role==="staff")nav("manage");else nav("overview");toast("تم تبديل وضع العرض إلى "+$("#userRole").textContent)};
 $("#modalClose").onclick=closeModal;$("#modalBackdrop").onclick=e=>{if(e.target.id==="modalBackdrop")closeModal()};$("#mobileMenu").onclick=()=>$("#sidebar").classList.toggle("open");$("#notifyBtn").onclick=()=>toast("لا توجد إشعارات جديدة في النسخة التجريبية");$("#langBtn").onclick=()=>toast("واجهة المنصة الحالية باللغة العربية؛ الترجمة الفرنسية والإنجليزية لم تُفعّل بعد");
