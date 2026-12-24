@@ -8,7 +8,9 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar">
+  <button class="sidebar-overlay" id="sidebarOverlay" type="button" aria-label="إغلاق القائمة"></button>
+  <aside class="sidebar" id="sidebar" aria-label="القائمة الجانبية">
+    <div class="sidebar-tools"><button class="sidebar-back" id="sidebarBack" type="button" aria-label="الرجوع إلى الصفحة السابقة">↶ <span>رجوع</span></button><button class="sidebar-close" id="sidebarClose" type="button" aria-label="إغلاق القائمة">×</button></div>
     <a class="brand" href="#" data-page="overview"><span class="brand-mark">A</span><span><b>Academia <i>Hub</i></b><small>مساحتك الأكاديمية</small></span></a>
     <div class="nav-label">القائمة الرئيسية</div>
     <nav id="nav">
