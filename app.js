@@ -16,7 +16,7 @@ const researchers=[
 {name:"أ. مريم بن عيسى",field:"الترجمة الأكاديمية",initial:"م",rating:"4.7",jobs:29,verified:true}
 ];
 function loadLocal(key,fallback){try{const value=JSON.parse(localStorage.getItem(key));return value??fallback}catch{return fallback}}
-let orders=loadLocal("ah_orders",initialOrders);
+let orders=[];
 let messages=[];
 let currentUser=null;
 let activeOrderCode="";
@@ -204,6 +204,6 @@ async function loadOrderMessages(){
  target.innerHTML=messages.map(m=>"<div class=\"bubble "+(m.sender_id===currentUser?.id?"mine":"")+"\">"+escapeHtml(m.body)+"<small>"+escapeHtml(m.created_at)+"</small></div>").join("")||"<div class=\"empty\">لا توجد رسائل في هذه الغرفة بعد.</div>";
  target.scrollTop=target.scrollHeight;
 }
-async function logout(){await apiRequest("/api/auth/logout",{method:"POST",body:"{}"});currentUser=null;orders=[];messages=[];applyAuthUI();nav("overview");toast("تم تسجيل الخروج")}
+async function logout(){await apiRequest("/api/auth/logout",{method:"POST",body:"{}"});currentUser=null;orders=[];messages=[];try{localStorage.removeItem("ah_orders");localStorage.removeItem("ah_messages")}catch{}applyAuthUI();nav("overview");toast("تم تسجيل الخروج")}
 const originalNewOrder=newOrder;newOrder=function(serviceType=""){if(!currentUser){authModal("login");toast("سجّل الدخول أولاً لإنشاء طلب");return}if(serviceType==="survey")return openSurveyBuilder();return openAcademicBuilder(serviceType)};
 render();apiRequest('/api/auth/me').then(r=>{if(r.ok&&r.data.user){currentUser=r.data.user;applyAuthUI();refreshRemoteOrders()}else applyAuthUI()}).catch(()=>applyAuthUI());
