@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Academia Hub | النسخة التجريبية</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#17283d"><meta name="description" content="Academia Hub — منصة لتنظيم الخدمات الأكاديمية ومتابعة المشاريع البحثية والتواصل مع مقدمي الخدمات المعتمدين."><title>Academia Hub | منصتك الأكاديمية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -18,12 +18,12 @@
       <button class="nav-item" data-page="services"><span>▦</span> الخدمات الأكاديمية</button>
       <button class="nav-item" data-page="surveys"><span>☷</span> إعداد الاستبيانات</button>
       <button class="nav-item" data-page="researchers"><span>♙</span> سوق مقدمي الخدمات</button>
-      <button class="nav-item" data-page="studentProfile"><span>▤</span> ملفي الجامعي</button>
+      <button class="nav-item private-only" data-page="studentProfile"><span>▤</span> ملفي الجامعي</button>
       <button class="nav-item provider-only" data-page="provider"><span>◉</span> حساب مقدم الخدمة</button>
-      <button class="nav-item" data-page="orders"><span>▤</span> طلباتي ومشاريعي <em id="orderCount">0</em></button>
-      <button class="nav-item" data-page="messages"><span>▧</span> غرف المحادثة </button>
+      <button class="nav-item private-only" data-page="orders"><span>▤</span> طلباتي ومشاريعي <em id="orderCount">0</em></button>
+      <button class="nav-item private-only" data-page="messages"><span>▧</span> غرف المحادثة </button>
       <button class="nav-item" data-page="library"><span>▣</span> المكتبة الأكاديمية</button>
-      <button class="nav-item" data-page="payments"><span>◈</span> المدفوعات</button>
+      <button class="nav-item private-only" data-page="payments"><span>◈</span> المدفوعات</button>
       <div class="nav-label extra-label">إدارة المنصة</div>
       <button class="nav-item staff-only" data-page="manage"><span>⚙</span> إدارة الطلبات</button>
       <button class="nav-item admin-only" data-page="admin"><span>▥</span> لوحة الإدارة</button>
@@ -33,7 +33,7 @@
 
   <main class="main">
     <header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div class="crumb">Academia Hub <span>/</span> <b id="pageTitle">نظرة عامة</b></div>
-      <div class="top-actions"><button class="btn btn-outline btn-small" id="authButton">تسجيل الدخول</button><button class="lang-btn" id="langBtn">AR ▾</button><button class="icon-btn notification" id="notifyBtn">♧<i></i></button><div class="user-chip"><div class="avatar">أ</div><div><b id="userName">أحمد محمد</b><small id="userRole">طالب جامعي</small></div><span>⌄</span></div></div>
+      <div class="top-actions"><button class="btn btn-outline btn-small" id="authButton">تسجيل الدخول</button><button class="lang-btn" id="langBtn" hidden>AR</button><button class="icon-btn notification" id="notifyBtn">♧<i></i></button><div class="user-chip"><div class="avatar">أ</div><div><b id="userName">زائر</b><small id="userRole">زائر</small></div><span>⌄</span></div></div>
     </header>
     <div class="content" id="content"></div>
     <footer>© 2026 Academia Hub <span>نسخة تجريبية — الحسابات والطلبات تتطلب اتصالاً بالخادم</span></footer>
