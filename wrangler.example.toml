@@ -8,7 +8,6 @@ pages_build_output_dir = "./"
 binding = "DB"
 database_name = "academia-hub-db"
 database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
-database મigrations_dir = "migrations"
 
 [[r2_buckets]]
 binding = "FILES"
