@@ -39,7 +39,8 @@ jobs:
           from pathlib import Path
           db = sqlite3.connect(":memory:")
           db.executescript(Path("schema.sql").read_text(encoding="utf-8"))
-          print("schema.sql executed successfully")
+          db.executescript(Path("migrations/0004_thesis_workspace.sql").read_text(encoding="utf-8"))
+          print("schema.sql and thesis workspace migration executed successfully")
           PY
       - name: Validate Wrangler example TOML
         run: |
