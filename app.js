@@ -98,7 +98,7 @@ function bindPage(){
   $$("[data-page]",$("#content")).forEach(b=>b.addEventListener("click",()=>nav(b.dataset.page)));
   $$("[data-action]",$("#content")).forEach(b=>b.addEventListener("click",()=>{let a=b.dataset.action;if(a==="new-order")newOrder();if(a==="preview")preview();if(a==="pay-deposit")payDeposit();if(a==="export")exportCSV();if(a==="provider-apply")providerApplicationModal()}));
   $$("[data-service]",$("#content")).forEach(b=>b.addEventListener("click",()=>newOrder(b.dataset.service)));
-  $$("[data-provider-select]",$("#content")).forEach(b=>b.addEventListener("click",()=>openAcademicBuilder("",b.dataset.providerSelect)));
+  $("[data-provider-select]",$("#content")).forEach(b=>b.addEventListener("click",()=>{if(!currentUser){authModal("login");return}openAcademicBuilder("",b.dataset.providerSelect)}));
   $("[data-order]",$("#content")).forEach(b=>b.addEventListener("click",()=>orderDetails(b.dataset.order)));
   $$("[data-rate-order]",$("#content")).forEach(b=>b.addEventListener("click",()=>rateProviderModal(b.dataset.rateOrder)));
   $("[data-status-order]",$("#content")).forEach(sel=>sel.addEventListener("change",async()=>{const o=orders.find(x=>x.id===sel.dataset.statusOrder);if(!o)return;const statusMap={review:"review",pending:"awaiting_payment",done:"completed",cancelled:"cancelled"};const result=await apiRequest("/api/orders/"+encodeURIComponent(o.id),{method:"PATCH",body:JSON.stringify({status:statusMap[sel.value]})});if(!result.ok){toast(result.data.error||"تعذر تحديث الحالة");return}await refreshRemoteOrders();toast("تم تحديث حالة الطلب على الخادم")}));
