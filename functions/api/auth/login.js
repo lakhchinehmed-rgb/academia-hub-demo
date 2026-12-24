@@ -1,9 +1,11 @@
 import { json, fail, readJson, safeText, validEmail, sameOrigin, setSessionCookie } from "../../_lib/http.js";
-import { verifyPassword, createSession, publicUser } from "../../_lib/auth.js";
+import { verifyPassword, createSession, publicUser, checkRateLimit } from "../../_lib/auth.js";
 
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return fail("مصدر الطلب غير مسموح.", 403);
   if (!env.DB) return fail("الخدمة غير مهيأة حالياً.", 503);
+  const limit = await checkRateLimit(request, env, "login", 10, 600);
+  if (!limit.allowed) return fail("محاولات كثيرة. حاول بعد قليل.", 429);
   let body;
   try { body = await readJson(request, 8000); } catch (e) { return fail(e.message); }
   const email = safeText(body.email, 254).toLowerCase();
