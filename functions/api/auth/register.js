@@ -4,8 +4,7 @@ import { hashPassword, createSession, publicUser, checkRateLimit } from "../../_
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return fail("مصدر الطلب غير مسموح.", 403);
   if (!env.DB) return fail("الخدمة غير مهيأة حالياً.", 503);
-  const limit = await checkRateLimit(request, env, "register", 5, 3600);
-  if (!limit.allowed) return fail("تم تجاوز عدد محاولات إنشاء الحساب. حاول لاحقاً.", 429);
+  try { const limit = await checkRateLimit(request, env, "register", 5, 3600); if (!limit.allowed) return fail("تم تجاوز عدد محاولات إنشاء الحساب. حاول لاحقاً.", 429); } catch { return fail("تعذر التحقق من حدود المحاولات.", 503); }
   let body;
   try { body = await readJson(request, 8000); } catch (e) { return fail(e.message); }
   const email = safeText(body.email, 254).toLowerCase();
