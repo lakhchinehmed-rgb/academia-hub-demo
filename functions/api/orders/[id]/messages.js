@@ -30,6 +30,13 @@ export async function onRequestPost({ request, env, params }) {
     if (!message) return fail("نص الرسالة مطلوب.");
     const id = crypto.randomUUID();
     await env.DB.prepare("INSERT INTO messages (id,order_id,sender_id,body) VALUES (?,?,?,?)").bind(id,order.id,user.id,message).run();
+    const recipientId=order.student_id===user.id?order.researcher_id:order.student_id;
+    if(recipientId){
+      await env.DB.prepare("INSERT INTO notifications(id,user_id,order_id,notification_type,title,body) VALUES(?,?,?,?,?,?)")
+        .bind(crypto.randomUUID(),recipientId,order.id,"new_message","رسالة جديدة في طلبك",message.slice(0,240)).run();
+    }
+    await env.DB.prepare("INSERT INTO order_activity(id,order_id,actor_id,event_type,summary) VALUES(?,?,?,?,?)")
+      .bind(crypto.randomUUID(),order.id,user.id,"message.sent","تم إرسال رسالة في غرفة المشروع.").run();
     return json({ message: { id, senderId:user.id, body:message, createdAt:new Date().toISOString() } },201);
   } catch { return fail("تعذر إرسال الرسالة.",503); }
 }
