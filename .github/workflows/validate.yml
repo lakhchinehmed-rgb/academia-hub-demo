@@ -1,4 +1,4 @@
-name: Validate frontend
+name: Validate Academia Hub
 
 on:
   pull_request:
@@ -7,7 +7,7 @@ on:
     branches: [main, "feature/**"]
 
 jobs:
-  syntax:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -17,18 +17,37 @@ jobs:
         with:
           node-version: 22
       - name: Check JavaScript syntax
-        run: node --check app.js
-      - name: Check HTML structure can be parsed
+        run: |
+          node --check app.js
+          node --check functions/api/health.js
+      - name: Parse HTML
         run: |
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
-
           class DocumentCheck(HTMLParser):
               pass
-
           parser = DocumentCheck()
           parser.feed(Path("index.html").read_text(encoding="utf-8"))
           parser.close()
           print("index.html parsed successfully")
+          PY
+      - name: Validate D1 schema
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.executescript(Path("schema.sql").read_text(encoding="utf-8"))
+          print("schema.sql executed successfully")
+          PY
+      - name: Validate Wrangler example TOML
+        run: |
+          python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+          config = tomllib.loads(Path("wrangler.example.toml").read_text(encoding="utf-8"))
+          assert config["d1_databases"][0]["binding"] == "DB"
+          assert config["r2_buckets"][0]["binding"] == "FILES"
+          print("wrangler.example.toml parsed successfully")
           PY
