@@ -21,12 +21,15 @@ let messages=[];
 let currentUser=null;
 let activeOrderCode="";
 let page="overview", role="student", activeChat=0, currentLang="ar";
+const pageHistory=[];
 const titles={overview:"نظرة عامة",services:"الخدمات الأكاديمية",surveys:"إعداد الاستبيانات",researchers:"سوق مقدمي الخدمات",provider:"حساب مقدم الخدمة",studentProfile:"ملفي الجامعي",orders:"طلباتي ومشاريعي",messages:"غرف المحادثة",library:"المكتبة الأكاديمية",payments:"المدفوعات",manage:"إدارة الطلبات",admin:"لوحة الإدارة"};
 function toast(s){let t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
 function save(){$("#orderCount").textContent=orders.length}
 function money(n){return new Intl.NumberFormat("ar-DZ").format(n)+" دج"}
 function statusClass(k){return k==="pending"?"pending":k==="review"?"review":k==="done"?"done":"pending"}
-function nav(p){if(p==="admin"&&currentUser?.role!=="admin"){toast("لوحة الإحصائيات متاحة لمديري المنصة فقط.");return}if(p==="manage"&&!["admin","staff"].includes(currentUser?.role)){toast("هذه الصفحة متاحة لفريق المنصة فقط.");return}page=p;$("#pageTitle").textContent=titles[p]||p;$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===p));$("#sidebar").classList.remove("open");render()}
+function setSidebarOpen(open){const side=$("#sidebar"),overlay=$("#sidebarOverlay");side.classList.toggle("open",open);overlay.classList.toggle("visible",open);document.body.classList.toggle("sidebar-open",open)}
+function goBack(){if(pageHistory.length){const previous=pageHistory.pop();nav(previous,false)}else if(page!=="overview"){nav("overview",false)}else{setSidebarOpen(false)}}
+function nav(p,remember=true){if(p==="admin"&&currentUser?.role!=="admin"){toast("لوحة الإحصائيات متاحة لمديري المنصة فقط.");return}if(p==="manage"&&!["admin","staff"].includes(currentUser?.role)){toast("هذه الصفحة متاحة لفريق المنصة فقط.");return}if(remember&&p!==page)pageHistory.push(page);page=p;$("#pageTitle").textContent=titles[p]||p;$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===p));setSidebarOpen(false);render()}
 function sectionHead(title,sub,action=""){return `<div class="section-head"><div><h2>${title}</h2><p>${sub||""}</p></div>${action}</div>`}
 function stats(){return `<div class="stats"><div class="stat"><div class="stat-head">إجمالي طلباتك <span class="stat-icon">▤</span></div><strong>${orders.length}</strong><small>طلبات حسابك فقط</small></div><div class="stat"><div class="stat-head">قيد الإنجاز <span class="stat-icon">◷</span></div><strong>${orders.filter(o=>o.key==="review").length}</strong><small>طلباتك التي تتم متابعتها</small></div><div class="stat"><div class="stat-head">مكتمل <span class="stat-icon">✓</span></div><strong>${orders.filter(o=>o.key==="done").length}</strong><small>أعمال حسابك المسلّمة</small></div><div class="stat"><div class="stat-head">ملخص الحساب <span class="stat-icon">◈</span></div><strong>${currentUser?"خاص":"—"}</strong><small>${currentUser?"هذه الأرقام تخص حسابك فقط":"سجّل الدخول لعرض بياناتك"}</small></div></div>`}
 function orderRows(limit=5){return orders.slice(0,limit).map(o=>`<div class="order-row"><div class="order-icon">▤</div><div class="order-info"><b>${escapeHtml(o.title)}</b><small>${o.id} · ${escapeHtml(o.provider)}</small></div><span class="status ${statusClass(o.key)}">${o.status}</span><b class="price">${money(o.amount)}</b></div>`).join("")||'<div class="empty">لا توجد طلبات حتى الآن.</div>'}
@@ -159,7 +162,7 @@ function exportCSV(){
 }
 $("#nav").addEventListener("click",e=>{let b=e.target.closest("[data-page]");if(b)nav(b.dataset.page)});
 $("#authButton").onclick=()=>currentUser?logout():authModal("login");
-$("#modalClose").onclick=closeModal;$("#modalBackdrop").onclick=e=>{if(e.target.id==="modalBackdrop")closeModal()};$("#mobileMenu").onclick=()=>$("#sidebar").classList.toggle("open");$("#notifyBtn").onclick=()=>toast("لا توجد إشعارات جديدة في النسخة التجريبية");$("#langBtn").onclick=()=>toast("واجهة المنصة الحالية باللغة العربية؛ الترجمة الفرنسية والإنجليزية لم تُفعّل بعد");
+$("#modalClose").onclick=closeModal;$("#modalBackdrop").onclick=e=>{if(e.target.id==="modalBackdrop")closeModal()};$("#mobileMenu").onclick=()=>setSidebarOpen(!$("#sidebar").classList.contains("open"));$("#sidebarClose").onclick=()=>setSidebarOpen(false);$("#sidebarOverlay").onclick=()=>setSidebarOpen(false);$("#sidebarBack").onclick=goBack;document.addEventListener("keydown",e=>{if(e.key==="Escape")setSidebarOpen(false)});$("#notifyBtn").onclick=()=>toast("لا توجد إشعارات جديدة في النسخة التجريبية");$("#langBtn").onclick=()=>toast("واجهة المنصة الحالية باللغة العربية؛ الترجمة الفرنسية والإنجليزية لم تُفعّل بعد");
 function openAcademicBuilder(serviceType='',providerId=''){
  const s=services.find(x=>x.type===serviceType);
  const markup=`<div class='form-kicker'><span class='eyebrow'>ACADEMIC REQUEST BUILDER</span><span class='tag'>نموذج طلب تفاعلي</span></div><h2>تفاصيل البحث والخدمة الأكاديمية</h2><form id='academicBuilder' class='form-grid'>
