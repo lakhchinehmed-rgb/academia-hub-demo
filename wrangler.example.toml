@@ -1,0 +1,15 @@
+# Copy to wrangler.toml and replace the D1 database_id with the ID
+# created in your Cloudflare account. Do not commit secrets.
+name = "academia-hub"
+compatibility_date = "2026-12-24"
+pages_build_output_dir = "./"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "academia-hub-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database મigrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "academia-hub-private-files"
