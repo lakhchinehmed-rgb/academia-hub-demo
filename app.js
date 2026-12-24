@@ -189,9 +189,9 @@ async function loadAdminUsers(){
 async function loadAdminAuditLogs(){
  const target=$("#adminAuditLogs");if(!target)return;
  const result=await apiRequest("/api/admin/audit-logs?limit=50");
- if(!result.ok){target.innerHTML="<div class=\\"empty\\">"+escapeHtml(result.data.error||"تعذر تحميل السجل")+"</div>";return}
+ if(!result.ok){target.innerHTML="<div class='empty'>"+escapeHtml(result.data.error||"تعذر تحميل السجل")+"</div>";return}
  const logs=result.data.logs||[];
- target.innerHTML=logs.length?"<div class=\\"table-wrap\\"><table class=\\"data-table\\"><thead><tr><th>العملية</th><th>المنفذ</th><th>العنصر</th><th>التاريخ</th></tr></thead><tbody>"+logs.map(x=>"<tr><td><b>"+escapeHtml(x.action)+"</b></td><td>"+escapeHtml(x.actor_name||"حساب محذوف")+"<br><small>"+escapeHtml(x.actor_email||"")+"</small></td><td>"+escapeHtml(x.entity_type||"")+" · "+escapeHtml(x.entity_id||"—")+"</td><td>"+escapeHtml(x.created_at||"")+"</td></tr>").join("")+"</tbody></table></div>":"<div class=\\"empty\\">لا توجد عمليات مسجلة بعد.</div>";
+ target.innerHTML=logs.length?"<div class='table-wrap'><table class='data-table'><thead><tr><th>العملية</th><th>المنفذ</th><th>العنصر</th><th>التاريخ</th></tr></thead><tbody>"+logs.map(x=>"<tr><td><b>"+escapeHtml(x.action)+"</b></td><td>"+escapeHtml(x.actor_name||"حساب محذوف")+"<br><small>"+escapeHtml(x.actor_email||"")+"</small></td><td>"+escapeHtml(x.entity_type||"")+" · "+escapeHtml(x.entity_id||"—")+"</td><td>"+escapeHtml(x.created_at||"")+"</td></tr>").join("")+"</tbody></table></div>":"<div class='empty'>لا توجد عمليات مسجلة بعد.</div>";
 }
 async function apiRequest(url,options={}){const response=await fetch(url,{credentials:"same-origin",...options,headers:{"content-type":"application/json",...(options.headers||{})}});let data={};try{data=await response.json()}catch{}return {ok:response.ok,status:response.status,data}}
 function authModal(mode){
