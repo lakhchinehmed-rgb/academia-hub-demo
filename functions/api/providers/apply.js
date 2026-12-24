@@ -7,6 +7,7 @@ export async function onRequestPost({ request, env }) {
   if (!env.DB) return fail("الخدمة غير مهيأة.",503);
   const user = await getUser(request,env);
   if (!user) return fail("يلزم تسجيل الدخول.",401);
+  if (!["student","researcher"].includes(user.role)) return fail("هذا الحساب غير مؤهل للتقدم كمقدم خدمة.",403);
   try {
     const body=await readJson(request,10000);
     const headline=safeText(body.headline,100), bio=safeText(body.bio,1200);
