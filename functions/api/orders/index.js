@@ -58,7 +58,7 @@ export async function onRequestPost({ request, env }) {
     }
     const university=safeText(detailsObject.university,160), faculty=safeText(detailsObject.faculty,160);
     const department=safeText(detailsObject.department,160), studentSpecialty=safeText(detailsObject.studentSpecialty,160);
-    const degreeLevel=safeText(detailsObject.degreeLevel,40);
+    const degreeLevel=safeText(detailsObject.degreeLevel || detailsObject.degree,40);
     if (university || faculty || department || studentSpecialty || degreeLevel) {
       await env.DB.prepare(`
         INSERT INTO student_profiles(user_id,university,faculty,department,specialty,degree_level)
