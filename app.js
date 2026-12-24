@@ -23,7 +23,7 @@ let activeOrderCode="";
 let page="overview", role="student", activeChat=0, currentLang="ar";
 const titles={overview:"نظرة عامة",services:"الخدمات الأكاديمية",surveys:"إعداد الاستبيانات",researchers:"الباحثون والخبراء",orders:"طلباتي ومشاريعي",messages:"غرف المحادثة",library:"المكتبة الأكاديمية",payments:"المدفوعات",manage:"إدارة الطلبات",admin:"لوحة الإدارة"};
 function toast(s){let t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
-function save(){try{localStorage.setItem("ah_orders",JSON.stringify(orders));localStorage.setItem("ah_messages",JSON.stringify(messages))}catch(error){console.warn("تعذر حفظ البيانات محلياً",error)}$("#orderCount").textContent=orders.length}
+function save(){$("#orderCount").textContent=orders.length}
 function money(n){return new Intl.NumberFormat("ar-DZ").format(n)+" دج"}
 function statusClass(k){return k==="pending"?"pending":k==="review"?"review":k==="done"?"done":"pending"}
 function nav(p){page=p;$("#pageTitle").textContent=titles[p]||p;$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===p));$("#sidebar").classList.remove("open");render()}
