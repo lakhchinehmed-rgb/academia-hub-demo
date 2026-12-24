@@ -127,3 +127,72 @@ CREATE TABLE IF NOT EXISTS api_rate_limits (
   attempts INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_api_rate_limits_window ON api_rate_limits(window_start);
+
+-- Provider marketplace and student academic profile.
+CREATE TABLE IF NOT EXISTS student_profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  university TEXT NOT NULL DEFAULT '',
+  faculty TEXT NOT NULL DEFAULT '',
+  department TEXT NOT NULL DEFAULT '',
+  specialty TEXT NOT NULL DEFAULT '',
+  degree_level TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE TABLE IF NOT EXISTS provider_profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  headline TEXT NOT NULL,
+  bio TEXT NOT NULL,
+  provider_type TEXT NOT NULL DEFAULT 'freelancer'
+    CHECK (provider_type IN ('student','graduate','freelancer','other')),
+  skills_json TEXT NOT NULL DEFAULT '[]',
+  availability TEXT NOT NULL DEFAULT 'offline'
+    CHECK (availability IN ('available','busy','offline')),
+  max_active_orders INTEGER NOT NULL DEFAULT 2 CHECK (max_active_orders BETWEEN 1 AND 10),
+  verification_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (verification_status IN ('pending','approved','rejected')),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_provider_profiles_status_availability
+  ON provider_profiles(verification_status, availability);
+
+CREATE TABLE IF NOT EXISTS provider_reviews (
+  id TEXT PRIMARY KEY,
+  provider_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reviewer_id TEXT NOT NULL REFERENCES users(id),
+  order_id TEXT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  review_text TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_provider_reviews_provider
+  ON provider_reviews(provider_id, created_at DESC);
+
+ALTER TABLE orders ADD COLUMN urgency TEXT NOT NULL DEFAULT 'normal'
+  CHECK (urgency IN ('normal','urgent'));
+
+-- Provider earnings and platform commission ledger.
+CREATE TABLE IF NOT EXISTS platform_settings (
+ setting_key TEXT PRIMARY KEY,
+ setting_value TEXT NOT NULL,
+ updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+INSERT OR IGNORE INTO platform_settings(setting_key,setting_value) VALUES('commission_percent','20');
+CREATE TABLE IF NOT EXISTS provider_earnings (
+ id TEXT PRIMARY KEY,
+ payment_id TEXT NOT NULL UNIQUE REFERENCES payments(id) ON DELETE CASCADE,
+ order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+ provider_id TEXT NOT NULL REFERENCES users(id),
+ gross_amount INTEGER NOT NULL CHECK (gross_amount >= 0),
+ commission_percent REAL NOT NULL CHECK (commission_percent >= 0 AND commission_percent <= 50),
+ commission_amount INTEGER NOT NULL CHECK (commission_amount >= 0),
+ provider_net_amount INTEGER NOT NULL CHECK (provider_net_amount >= 0),
+ status TEXT NOT NULL DEFAULT 'available' CHECK (status IN ('available','paid','held')),
+ paid_by TEXT REFERENCES users(id),
+ paid_at TEXT,
+ payout_reference TEXT,
+ created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_provider_earnings_provider ON provider_earnings(provider_id,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_provider_earnings_order ON provider_earnings(order_id);
