@@ -83,7 +83,6 @@ function newOrder(serviceType=""){
     const due=String(fd.get("deadline")||"");
     if(due&&due<deadline.min){toast("الموعد المطلوب لا يمكن أن يكون في الماضي");return}
     await submitRequest({title,serviceType:String(fd.get("service")||""),specialty:String(fd.get("specialty")||""),methodology:String(fd.get("method")||""),language:String(fd.get("language")||""),brief,budget:budget||null,deadline:due||null,details:{}});
-    save();closeModal();nav("orders");toast("تم تسجيل طلبك التجريبي بنجاح");
   };
 }
 function rateProviderModal(orderCode){
@@ -96,7 +95,7 @@ function orderDetails(id){const o=orders.find(x=>x.id===id);if(!o)return;openMod
 function preview(){openModal(`<h2>معاينة وثيقة — نموذج تجريبي</h2><div class="watermark-preview"><h3>دليل إعداد البحث الأكاديمي</h3><p>تبدأ عملية إعداد البحث بتحديد موضوع واضح قابل للدراسة، ثم صياغة الإشكالية والأسئلة البحثية بما يتناسب مع طبيعة التخصص وأهداف الدراسة.</p><p>يتم اختيار المنهج العلمي وأدوات جمع البيانات بناءً على طبيعة المشكلة البحثية، مع الالتزام بالتوثيق العلمي والأمانة الأكاديمية.</p><p>هذه معاينة توضيحية فقط. العلامة المائية الظاهرة نموذج بصري، وليست نظام حماية ملفات حقيقياً.</p></div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">إغلاق المعاينة</button></div>`)}
 function bindPage(){
   $$("[data-page]",$("#content")).forEach(b=>b.addEventListener("click",()=>nav(b.dataset.page)));
-  $$("[data-action]",$("#content")).forEach(b=>b.addEventListener("click",()=>{let a=b.dataset.action;if(a==="new-order")newOrder();if(a==="preview")preview();if(a==="pay-deposit")payDeposit();if(a==="export")exportCSV();if(a==="provider-apply")providerApplicationModal()}));
+  $$("[data-action]",$("#content")).forEach(b=>b.addEventListener("click",()=>{let a=b.dataset.action;if(a==="new-order")newOrder();if(a==="login")authModal("login");if(a==="preview")preview();if(a==="pay-deposit")payDeposit();if(a==="export")exportCSV();if(a==="provider-apply")providerApplicationModal()}));
   $$("[data-service]",$("#content")).forEach(b=>b.addEventListener("click",()=>newOrder(b.dataset.service)));
   $$("[data-provider-select]",$("#content")).forEach(b=>b.addEventListener("click",()=>{if(!currentUser){authModal("login");return}openAcademicBuilder("",b.dataset.providerSelect)}));
   $$("[data-order]",$("#content")).forEach(b=>b.addEventListener("click",()=>orderDetails(b.dataset.order)));
