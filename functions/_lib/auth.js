@@ -80,3 +80,15 @@ export async function revokeSession(request, env) {
   if (!token || !env.DB) return;
   await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await digest(token)).run();
 }
+
+export async function checkRateLimit(request, env, scope, limit = 10, windowSeconds = 600) {
+  const ip = request.headers.get("CF-Connecting-IP") || (request.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
+  const bucket = await digest(scope + ":" + ip);
+  const now = Math.floor(Date.now() / 1000);
+  const start = now - (now % windowSeconds);
+  await env.DB.prepare(
+    "INSERT INTO api_rate_limits (bucket_key,window_start,attempts) VALUES (?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET attempts=CASE WHEN window_start<? THEN 1 ELSE attempts+1 END,window_start=CASE WHEN window_start<? THEN excluded.window_start ELSE window_start END"
+  ).bind(bucket,start,start,start).run();
+  const row = await env.DB.prepare("SELECT attempts,window_start FROM api_rate_limits WHERE bucket_key=?").bind(bucket).first();
+  return { allowed: Number(row?.attempts || 0) <= limit, retryAfter: Math.max(1, start + windowSeconds - now) };
+}
