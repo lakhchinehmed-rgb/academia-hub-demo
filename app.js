@@ -22,7 +22,7 @@ let orders=loadLocal("ah_orders",initialOrders);
 let messages=loadLocal("ah_messages",[
 {who:"them",text:"مرحباً، اطلعت على تفاصيل طلبك. هل لديك دليل المنهجية الخاص بالكلية؟",time:"10:32"},
 {who:"me",text:"نعم، سأرفقه هنا. شكراً لك.",time:"10:35"}
-];
+]);
 let page="overview", role="student", activeChat=0, currentLang="ar";
 const titles={overview:"نظرة عامة",services:"الخدمات الأكاديمية",researchers:"الباحثون والخبراء",orders:"طلباتي ومشاريعي",messages:"غرف المحادثة",library:"المكتبة الأكاديمية",payments:"المدفوعات",manage:"إدارة الطلبات",admin:"لوحة الإدارة"};
 function toast(s){let t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
