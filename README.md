@@ -80,3 +80,11 @@
 - `BACKEND-SETUP-AR.md`: خطوات إعداد Cloudflare والتنبيهات الأمنية.
 
 راجع [دليل إعداد الخادم الخلفي](BACKEND-SETUP-AR.md) قبل ربط موارد Cloudflare. لا ترفع `wrangler.toml` الذي يحتوي على معرّفات بيئتك أو أي أسرار إلى المستودع.
+
+## Backend and API status
+
+The feature branch now includes Cloudflare Pages Functions for student registration/login/logout, session lookup, D1-backed academic requests, per-order messages, manual payment requests, and administrator-only user/role management. Passwords are PBKDF2-hashed; session tokens are stored as hashes and issued in secure HttpOnly cookies. Login and registration attempts are rate-limited in D1.
+
+Cloudflare D1 is configured separately for Preview and Production. The frontend request and survey builders, authenticated order list, project chat, and manual payment request form call the API.
+
+Important boundaries: email verification and password recovery are not yet implemented; there is no payment gateway, R2 file upload, email/real-time notifications, or completed administrator dashboard for all management actions. Manual payment entries are records only and do not transfer money. Create the first administrator only after reviewing the instructions in [BACKEND-SETUP-AR.md](BACKEND-SETUP-AR.md). Do not use this branch for confidential student/research data until a separate security review and end-to-end test are complete.
