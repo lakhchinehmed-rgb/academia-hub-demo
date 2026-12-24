@@ -10,11 +10,11 @@ export async function onRequestGet({ request, env }) {
     if (!user) return fail("يلزم تسجيل الدخول.", 401);
     let rows;
     if (requireRole(user, ["admin","staff"])) {
-      rows = await env.DB.prepare("SELECT id,public_code,student_id,researcher_id,(SELECT display_name FROM users WHERE id=orders.researcher_id) AS researcher_name,service_type,title,specialty,methodology,language,brief,budget_amount,currency,requested_deadline,details_json,status,created_at,updated_at FROM orders ORDER BY created_at DESC LIMIT 200").all();
+      rows = await env.DB.prepare("SELECT id,public_code,student_id,researcher_id,(SELECT display_name FROM users WHERE id=orders.researcher_id) AS researcher_name,service_type,title,specialty,methodology,language,brief,budget_amount,currency,requested_deadline,details_json,urgency,status,created_at,updated_at FROM orders ORDER BY created_at DESC LIMIT 200").all();
     } else if (user.role === "researcher") {
-      rows = await env.DB.prepare("SELECT id,public_code,student_id,researcher_id,(SELECT display_name FROM users WHERE id=orders.researcher_id) AS researcher_name,service_type,title,specialty,methodology,language,brief,budget_amount,currency,requested_deadline,details_json,status,created_at,updated_at FROM orders WHERE researcher_id=? ORDER BY created_at DESC LIMIT 200").bind(user.id).all();
+      rows = await env.DB.prepare("SELECT id,public_code,student_id,researcher_id,(SELECT display_name FROM users WHERE id=orders.researcher_id) AS researcher_name,service_type,title,specialty,methodology,language,brief,budget_amount,currency,requested_deadline,details_json,urgency,status,created_at,updated_at FROM orders WHERE researcher_id=? ORDER BY created_at DESC LIMIT 200").bind(user.id).all();
     } else {
-      rows = await env.DB.prepare("SELECT id,public_code,student_id,researcher_id,(SELECT display_name FROM users WHERE id=orders.researcher_id) AS researcher_name,service_type,title,specialty,methodology,language,brief,budget_amount,currency,requested_deadline,details_json,status,created_at,updated_at FROM orders WHERE student_id=? ORDER BY created_at DESC LIMIT 200").bind(user.id).all();
+      rows = await env.DB.prepare("SELECT id,public_code,student_id,researcher_id,(SELECT display_name FROM users WHERE id=orders.researcher_id) AS researcher_name,service_type,title,specialty,methodology,language,brief,budget_amount,currency,requested_deadline,details_json,urgency,status,created_at,updated_at FROM orders WHERE student_id=? ORDER BY created_at DESC LIMIT 200").bind(user.id).all();
     }
     return json({ orders: rows.results || [] });
   } catch { return fail("تعذر جلب الطلبات.", 503); }
@@ -76,6 +76,6 @@ export async function onRequestPost({ request, env }) {
       .bind(id,code,user.id,researcherId,service,title,specialty,methodology,language,brief,budget,deadline || null,details,urgency,initialStatus).run();
     await env.DB.prepare("INSERT INTO audit_logs (id,actor_id,action,entity_type,entity_id) VALUES (?,?,?,?,?)")
       .bind(crypto.randomUUID(),user.id,"order.created","order",id).run();
-    return json({ order: { id, publicCode: code, title, serviceType: service, status: "submitted" } }, 201);
+    return json({ order: { id, publicCode: code, title, serviceType: service, status: initialStatus } }, 201);
   } catch (e) { return fail(e.message === "صيغة البيانات غير صحيحة." ? e.message : "تعذر حفظ الطلب.", 503); }
 }
