@@ -28,9 +28,15 @@ export async function onRequestPatch({ request, env, params }) {
       await env.DB.prepare("UPDATE orders SET status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(body.status,row.id).run();
     } else if (body.researcherId !== undefined) {
       if (!requireRole(user,["admin","staff"])) return fail("إسناد الطلب للإدارة فقط.", 403);
-      const researcher = await env.DB.prepare("SELECT id FROM users WHERE id=? AND role='researcher' AND account_status='active'").bind(safeText(body.researcherId,64)).first();
-      if (!researcher) return fail("حساب الباحث غير موجود أو غير نشط.", 404);
-      await env.DB.prepare("UPDATE orders SET researcher_id=?,status='assigned',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(researcher.id,row.id).run();
+      const researcher = await env.DB.prepare(`
+        SELECT p.user_id,p.availability,p.max_active_orders,
+          (SELECT COUNT(*) FROM orders o WHERE o.researcher_id=p.user_id AND o.status IN ('assigned','in_progress','review') AND o.id<>?) AS active_count
+        FROM provider_profiles p JOIN users u ON u.id=p.user_id
+        WHERE p.user_id=? AND p.verification_status='approved' AND u.role='researcher' AND u.account_status='active'
+      `).bind(row.id,safeText(body.researcherId,64)).first();
+      if (!researcher) return fail("مقدم الخدمة غير موجود أو غير معتمد.", 404);
+      if (researcher.availability !== "available" || Number(researcher.active_count) >= Number(researcher.max_active_orders)) return fail("مقدم الخدمة غير متاح أو بلغ الحد الأقصى لطلباته.",409);
+      await env.DB.prepare("UPDATE orders SET researcher_id=?,status='assigned',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(researcher.user_id,row.id).run();
     } else {
       return fail("لا توجد تغييرات صالحة.");
     }
