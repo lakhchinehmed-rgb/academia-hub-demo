@@ -5,6 +5,7 @@
 <title>Academia Hub | واجهة ثلاثية الأبعاد</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<script>try{if(localStorage.getItem("ah_theme")==="light")document.documentElement.classList.add("light")}catch(e){}</script>
 </head>
 <body>
 <div class="bg-scene" aria-hidden="true">
@@ -34,6 +35,7 @@
       <button class="nav-item" data-page="messages"><span>▧</span> غرف المحادثة <em>2</em></button>
       <button class="nav-item" data-page="library"><span>▣</span> المكتبة الأكاديمية</button>
       <button class="nav-item" data-page="payments"><span>◈</span> المدفوعات</button>
+      <button class="nav-item" data-page="referral"><span>◆</span> الإحالات والأرباح</button>
       <div class="nav-label extra-label">إدارة المنصة</div>
       <button class="nav-item staff-only" data-page="manage"><span>⚙</span> إدارة الطلبات</button>
       <button class="nav-item admin-only" data-page="admin"><span>▥</span> لوحة الإدارة</button>
@@ -43,7 +45,7 @@
 
   <main class="main">
     <header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div class="crumb">Academia Hub <span>/</span> <b id="pageTitle">نظرة عامة</b></div>
-      <div class="top-actions"><button class="lang-btn" id="langBtn">AR ▾</button><button class="icon-btn notification" id="notifyBtn">♧<i></i></button><div class="user-chip"><div class="avatar">أ</div><div><b id="userName">أحمد محمد</b><small id="userRole">طالب جامعي</small></div><span>⌄</span></div></div>
+      <div class="top-actions"><button class="icon-btn theme-btn" id="themeBtn" title="الوضع الليلي / النهاري">🌙</button><button class="lang-btn" id="langBtn">AR ▾</button><button class="icon-btn notification" id="notifyBtn">♧<i></i></button><div class="user-chip"><div class="avatar">أ</div><div><b id="userName">أحمد محمد</b><small id="userRole">طالب جامعي</small></div><span>⌄</span></div></div>
     </header>
     <div class="content" id="content"></div>
     <footer>© 2026 Academia Hub <span>واجهة تجريبية ثلاثية الأبعاد — البيانات محلية على هذا الجهاز</span></footer>
