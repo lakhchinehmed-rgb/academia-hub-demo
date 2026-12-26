@@ -22,13 +22,31 @@ const docs=[
 {t:"دليل التوثيق APA الإصدار السابع",m:"توثيق المراجع · العربية والإنجليزية",c:"cyan",tag:"PDF"},
 {t:"نموذج خطة بحث أكاديمية",m:"قالب إرشادي قابل للمعاينة",c:"violet",tag:"DOC"}
 ];
+const theses=[
+{id:"TH-01",level:"ماستر",year:"2025",field:"علوم الإعلام والاتصال",pages:96,title:"أثر وسائل التواصل الاجتماعي على المشاركة السياسية لدى الشباب الجامعي",author:"مذكرة ماستر · نموذج توضيحي",
+abstract:"تتناول هذه المذكرة العلاقة بين استعمال وسائل التواصل الاجتماعي ومستوى المشاركة السياسية لدى طلبة الجامعات، اعتماداً على استبيان حجمه 320 طالباً وتحليلاً إحصائياً بالأنماط، مع مناقشة حدود الدراسة وميول العينة.",
+toc:["مقدمة عامة","الإطار المفاهيمي والنظري","منهجية الدراسة وحدودها","تحليل البيانات ومناقشتها","النتائج والتوصيات","المراجع والملاحق"],
+excerpt:"يشير مفهوم المشاركة السياسية إلى مجموعة الأفعال التي يمارسها الأفراد للتأثير في اختيار ممثليهم أو في صنع القرار العام، سواء بشكل مباشر أو غير مباشر. وقد اعتمد الباحث المنهج الوصفي التحليلي مع أداتَي الاستبيان والمقابلة نصف الموجهة، مع التزام النزاهة العلمية وسرية المعطيات وحقوق المؤلفين."},
+{id:"TH-02",level:"ماستر",year:"2025",field:"الاقتصاد والتسيير",pages:112,title:"عوامل نجاح المقاولات الصغيرة في الجزائر: دراسة إحصائية لعينة 150 مؤسسة",author:"مذكرة ماستر · نموذج توضيحي",
+abstract:"قياس أثر التمويل ومستوى التكوين والإدارة الرقمية على استمرارية المقاولات الصغيرة، بمنهج تحليلي مقارن واختبارات ارتباط ببرنامج SPSS، مع توصيات عملية لل policymaker والشباب المقاول.",
+toc:["إشكالية الدراسة","الأطر النظري للمقاولة الصغيرة","المنهجية والعينة","المعطيات والاختبارات الإحصائية","مناقشة النتائج","الخاتمة والتوصيات","المراجع"],
+excerpt:"تُعرَّف المقاولة الصغيرة حسب دليل المقاولات الصغيرة والمتوسطة بأنها مؤسسة مستقلة يقل عدد عمالها عن 50 عاملاً، وتُشكل ركيزة أساسية في التنظيم الاقتصادي. بينت نتائج التحليل الإحصائي وجود ارتباط دال بين استعمال أدوات التسيير الرقمية ونمو معدل استمرارية المؤسسة بعد ثلاث سنوات."},
+{id:"TH-03",level:"إجازة",year:"2024",field:"الحقوق",pages:78,title:"حماية المعطيات الشخصية في المؤسسات العمومية بين القانون والواقع",author:"إجازة · نموذج توضيحي",
+abstract:"دراسة تحليلية لمنطق قانون حماية المعطيات الشخصية وتطبيقاته في الإدارات العمومية، مع دراسة حالة تدقيقية ومقارنة مقارنة مع النماذج الأوروبية، ورصد الفجوة بين النص القانوني والممارسة.",
+toc:["تمهيد وإشكالية","الإطار القانوني لحماية المعطيات الشخصية","ضمانات الحماية الإدارية","دراسة حالة تطبيقية","الفجوة بين النص والممارسة","النتائج والتوصيات","المراجع"],
+excerpt:"يُخضع تجميع المعطيات الشخصية في المؤسسات العمومية لمبادئ المشروعة والتناسب والغاية المشروعة، ويترتب على ذلك واجبات إشعار المواطنين وتحديد مدة حفظ المعطيات وضمان حق الوصول والتصحيح. وقد أظهرت دراسة الحالة وجود تفاوت في تطبيق هذه الضمانات بين المؤسسات محل الدراسة."}
+];
+let refState=JSON.parse(localStorage.getItem("ah_ref")||"null")||{code:"AHMED-3D",clicks:14,rows:[
+{id:"R-101",customer:"زبون تجريبي #1",provider:"د. سمير بوزيان",amount:18000,rate:.1,stage:4,status:"عمولة مؤكدة",key:"done"},
+{id:"R-102",customer:"زبون تجريبي #2",provider:"أ. ليلى قادري",amount:12000,rate:.1,stage:3,status:"دفع مؤكَّد",key:"paid"}
+]};
 let orders=JSON.parse(localStorage.getItem("ah_orders")||"null")||initialOrders;
 let messages=JSON.parse(localStorage.getItem("ah_messages")||"null")||[
 {who:"them",text:"مرحباً، اطلعت على تفاصيل طلبك. هل لديك دليل المنهجية الخاص بالكلية؟",time:"10:32"},
 {who:"me",text:"نعم، سأرفقه هنا. شكراً لك.",time:"10:35"}
 ];
 let page="overview", role="student", currentLang="ar";
-const titles={overview:"نظرة عامة",services:"الخدمات الأكاديمية",researchers:"الباحثون والخبراء",orders:"طلباتي ومشاريعي",messages:"غرف المحادثة",library:"المكتبة الأكاديمية",payments:"المدفوعات",manage:"إدارة الطلبات",admin:"لوحة الإدارة"};
+const titles={overview:"نظرة عامة",services:"الخدمات الأكاديمية",researchers:"الباحثون والخبراء",orders:"طلباتي ومشاريعي",messages:"غرف المحادثة",library:"المكتبة الأكاديمية",payments:"المدفوعات",referral:"الإحالات والأرباح",manage:"إدارة الطلبات",admin:"لوحة الإدارة"};
 
 function toast(s){let t=$("#toast");t.textContent=s;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
 function save(){localStorage.setItem("ah_orders",JSON.stringify(orders));localStorage.setItem("ah_messages",JSON.stringify(messages));$("#orderCount").textContent=orders.length}
@@ -80,10 +98,57 @@ function ordersPage(){return `${sectionHead("طلباتي ومشاريعي","ج�
 
 function messagesPage(){return `${sectionHead("غرف المحادثة","تواصل مع الباحثين ضمن غرفة خاصة بكل مشروع.")}<div class="chat-layout"><div class="chat-list"><div class="chat-person active"><b>د. سمير بوزيان</b><small>طلب استشارة المنهجية · AH-1024</small></div><div class="chat-person"><b>أ. ليلى قادري</b><small>تدقيق لغوي · AH-1021</small></div></div><div class="chat-window"><div class="chat-head">د. سمير بوزيان <span class="tag">غرفة المشروع AH-1024</span></div><div class="chat-messages" id="chatMessages">${messages.map(m=>`<div class="bubble ${m.who==="me"?"mine":""}">${escapeHtml(m.text)}<small>${m.time}</small></div>`).join("")}</div><form class="chat-compose" id="chatForm"><input id="chatInput" placeholder="اكتب رسالتك هنا..." required><button class="btn btn-dark">إرسال ↗</button></form></div></div><p style="font-size:10px;color:#667191;margin-top:10px">المحادثات في هذه النسخة محفوظة محلياً على المتصفح وليست اتصالاً حقيقياً بمستخدم آخر.</p>`}
 
-function libraryPage(){return `${sectionHead("المكتبة الأكاديمية","كتب ونماذج ثلاثية الأبعاد — مرّر فوق الغلاف ليُفتح.")}<div class="books">${docs.map(d=>`<div class="book-card"><div class="book ${d.c}"><div class="book-spine"></div><div class="book-pages"><p>${d.m}</p></div><div class="book-cover"><span class="book-tag">${d.tag}</span><b>${d.t}</b><small>ACADEMIA HUB</small></div></div><div class="book-info"><b>${d.t}</b><small>${d.m}</small><button class="btn btn-outline btn-small" data-action="preview">معاينة الوثيقة</button></div></div>`).join("")}</div>`}
+function libraryPage(){return `${sectionHead("المكتبة الأكاديمية","كتب ونماذج ثلاثية الأبعاد — مرّر فوق الغلاف ليُفتح.")}<div class="books">${docs.map(d=>`<div class="book-card"><div class="book ${d.c}"><div class="book-spine"></div><div class="book-pages"><p>${d.m}</p></div><div class="book-cover"><span class="book-tag">${d.tag}</span><b>${d.t}</b><small>ACADEMIA HUB</small></div></div><div class="book-info"><b>${d.t}</b><small>${d.m}</small><button class="btn btn-outline btn-small" data-action="preview">معاينة الوثيقة</button></div></div>`).join("")}</div>
+${sectionHead("نماذج مذكرات منجزة","معاينة توضيحية لعينات من المذكرات المسلّمة — اضغط لفتح المعاينة الكاملة.")}
+<div class="theses">${theses.map(t=>`<div class="thesis-card tilt shine"><div class="thesis-cover"><small>${t.level.toUpperCase?.()||t.level} · ${t.year}</small><b>${t.title}</b></div><div class="thesis-info"><h3>${t.title}</h3><p>${t.field} · ${t.pages} صفحة · ${t.author}</p><button class="btn btn-outline btn-small" data-thesis="${t.id}">📖 معاينة المذكرة</button></div></div>`).join("")}</div>
+<p style="font-size:10px;color:var(--dim-text);margin-top:12px;line-height:1.9">جميع النماذج أعلاه بيانات توضيحية غير حقيقية أُنشئت لغرض عرض الواجهة فقط، ولا تمثل أعمالاً مسلّمة فعلياً أو بيانات طلاب حقيقية.</p>`}
 
 function paymentsPage(){return `${sectionHead("المدفوعات والفواتير","تابع العربون والمبالغ المتبقية. هذه محاكاة وليست معاملات مالية حقيقية.")}<div class="grid-2"><div class="pay-card"><span class="tag">طلب AH-1024</span><h3>استشارة في منهجية البحث الوصفي</h3><div class="pay-amount">${money(18000)}</div><div class="progress"><span></span></div><div style="display:flex;justify-content:space-between;font-size:10px;color:#8d99b8;margin:9px 0 17px"><span>العربون المطلوب: ${money(5400)}</span><span>30%</span></div><div class="ccard tilt shine" style="margin-bottom:16px"><div class="cc-top"><span>ACADEMIA HUB</span><span class="cc-brand">DEMO CARD</span></div><div class="cc-chip"></div><div class="cc-num">•••• •••• •••• 2026</div><div class="cc-bot"><span>AHMED · DEMO</span><span>12/29</span></div><div class="cc-shine"></div></div><button class="btn btn-primary" data-action="pay-deposit">محاكاة دفع العربون</button></div>
 <div class="pay-card"><span class="tag">طرق الدفع المتاحة في النموذج</span><h3>اختر طريقة الدفع التجريبية</h3><div class="order-row"><div class="order-icon">C</div><div class="order-info"><b>الدفع الإلكتروني</b><small>واجهة محاكاة فقط — لا يتم خصم أي مبلغ</small></div></div><div class="order-row"><div class="order-icon">▧</div><div class="order-info"><b>الدفع اليدوي</b><small>إرفاق إثبات دفع تجريبي لمراجعته</small></div></div><p style="font-size:10px;color:#f0c27b;line-height:1.8">لن يتم إرسال أموال أو التواصل مع بنك أو بوابة دفع حقيقية من هذه النسخة.</p></div></div>`}
+
+function referralPage(){
+  const rows=refState.rows;
+  const earned=rows.filter(r=>r.key==="done").reduce((s,r)=>s+Math.round(r.amount*r.rate),0);
+  const pending=rows.filter(r=>r.key!=="done").reduce((s,r)=>s+Math.round(r.amount*r.rate),0);
+  const link=`https://academia-hub-dz.pages.dev/?ref=${refState.code}`;
+  return `${sectionHead("الإحالات والأرباح","اجلب زبوناً لمقدم خدمة واحصل على عمولة عند إتمام الصفقة.")}
+  <div class="steps">
+    <div class="step"><i>1</i><b>شارك رابطك الخاص</b><small>انسخ رمز الإحالة أو الرابط وأرسله لصديقك أو زبونك المحتمل.</small></div>
+    <div class="step"><i>2</i><b>يطلب الزبون خدمة</b><small>عند تسجيل الزبون عبر رابطك تُسجَّل الإحالة وتتبع مراحل الصفقة تلقائياً.</small></div>
+    <div class="step"><i>3</i><b>احصل على عمولتك</b><small>تُصرف العمولة (10% من قيمة الطلب) بعد تأكيد دفع الزبون للمقدم — لا عمولة قبل التحصيل.</small></div>
+  </div>
+  <div class="grid-2" style="margin-top:16px">
+    <div class="pay-card"><span class="tag">رمز الإحالة الخاص بك</span><div class="ref-code" id="refCode">${refState.code}</div>
+      <p class="ref-link">رابط الدعوة: <span id="refLink">${link}</span></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn btn-primary" data-ref="copy">نسخ الرابط</button>
+        <button class="btn btn-outline" data-ref="simulate">محاكاة إحالة جديدة</button>
+      </div>
+      <div class="order-row" style="margin-top:14px"><div class="order-info"><b>عدد النقرات على الرابط</b><small>زيارات تجريبية مسجّلة محلياً</small></div><strong>${refState.clicks}</strong></div>
+    </div>
+    <div class="pay-card"><span class="tag">ملخص أرباحك</span>
+      <div class="grid-2" style="gap:12px">
+        <div><small style="font-size:10px;color:var(--dim-text)">عمولات مؤكَّدة</small><div class="pay-amount" style="color:#34d399">${money(earned)}</div></div>
+        <div><small style="font-size:10px;color:var(--dim-text)">قيد التأكيد</small><div class="pay-amount">${money(pending)}</div></div>
+      </div>
+      <p style="font-size:10px;color:var(--dim-text);line-height:1.9;margin-top:12px">العمولة = 10% من قيمة الطلب بعد دفع الزبون. لا تُحتسب على الطلبات الملغاة أو المسترجعة، ولا تُصرف إذا تبيّن أن الزبون هو نفس المقدم (منع الاحتيال الذاتي).</p>
+      <button class="btn btn-outline" data-ref="export">تصدير كشف الإحالات CSV</button>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:16px"><div class="panel-title"><b>سجل الإحالات</b><small>${rows.length} إحالة</small></div>
+  <div class="table-wrap"><table class="data-table"><thead><tr><th>الرقم</th><th>الزبون</th><th>مقدم الخدمة</th><th>قيمة الطلب</th><th>العمولة</th><th>المرحلة</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><b>${r.id}</b></td><td>${r.customer}</td><td>${r.provider}</td><td>${money(r.amount)}</td><td>${money(Math.round(r.amount*r.rate))} <small style="color:var(--dim-text)">(${Math.round(r.rate*100)}%)</small></td><td><span class="status ${r.key==="done"?"done":r.key==="paid"?"review":"pending"}">${r.status}</span></td></tr>`).join("")}
+  </tbody></table></div></div>
+  <div class="panel" style="margin-top:16px"><div class="panel-title"><b>كيف توزَّع العمولة بعدل؟ — النموذج المقترح</b></div>
+  <ul class="rules-list">
+    <li>نسبة ثابتة <b>10%</b> من قيمة الطلب تُدفع من محفظة المنصة (عمولة الخدمة) — لا تُخصم من حق مقدم الخدمة، فتبقى أسعاره موحدة للجميع.</li>
+    <li><b>الصرف بعد التحصيل فقط:</b> تُثبت العمولة بعد تأكيد دفع كامل القيمة (أو العربون 30% + الاستلام)، لمنع الإحالات الوهمية.</li>
+    <li><b>مدة التتبع 60 يوماً:</b> إذا لم يطلب الزبون خلالها تنتهي الإحالة تلقائياً، وتُلغى أي عمولة ناتجة عن إعادة التسجيل بنفس الجهاز (منع التلاعب).</li>
+    <li><b>سقف شهري وتحقق يدوي:</b> للعمولات الكبيرة أو المتكررة من نفس المصدر يمر طلب بتحقق يدوي لحماية الطرفين.</li>
+    <li><b>شفافية كاملة:</b> يرى الزبون ومقدم الخدمة وحالة الإحالة وقيمتها في هذه الصفحة، ويُصدَّر كشف CSV لكل الأطراف.</li>
+    <li>هذه الميزة <b>نموذج تجريبي محلي</b>: لا تحويلات مالية حقيقية ولا اتصال بمحافظ إلكترونية.</li>
+  </ul></div>`;
+}
 
 function managePage(){return `${sectionHead("إدارة الطلبات","مساحة تجريبية لفريق المنصة لمراجعة الطلبات وتحديثها.")}<div class="table-wrap"><table class="data-table"><thead><tr><th>الطلب</th><th>العميل</th><th>القيمة</th><th>الحالة</th><th>إجراء الفريق</th></tr></thead><tbody>${orders.map(o=>`<tr><td><b>${o.id}</b><br>${o.title}</td><td>أحمد محمد</td><td>${money(o.amount)}</td><td><span class="status ${statusClass(o.key)}">${o.status}</span></td><td><button class="btn btn-outline btn-small" data-order="${o.id}">مراجعة</button></td></tr>`).join("")}</tbody></table></div>`}
 
@@ -168,7 +233,7 @@ function initHero(){
 
 /* ================= render & bindings ================= */
 function render(){
-  const views={overview,services:servicesPage,researchers:researchersPage,orders:ordersPage,messages:messagesPage,library:libraryPage,payments:paymentsPage,manage:managePage,admin:adminPage};
+  const views={overview,services:servicesPage,researchers:researchersPage,orders:ordersPage,messages:messagesPage,library:libraryPage,payments:paymentsPage,referral:referralPage,manage:managePage,admin:adminPage};
   disposeHero();
   $("#content").innerHTML=`<div class="page3d">${(views[page]||overview)()}</div>`;
   bindPage(); bindTilt();
@@ -191,10 +256,12 @@ function bindTilt(root){
 function bindPage(){
   const c=$("#content");
   c.addEventListener("click",e=>{
-    const b=e.target.closest("[data-page],[data-action],[data-service],[data-order],[data-researcher]");
+    const b=e.target.closest("[data-page],[data-action],[data-service],[data-order],[data-researcher],[data-thesis],[data-ref]");
     if(b){
       if(b.dataset.page)return nav(b.dataset.page);
       if(b.dataset.action){const a=b.dataset.action;if(a==="new-order")newOrder();if(a==="preview")preview();if(a==="pay-deposit")payDeposit();if(a==="export")exportCSV();return}
+      if(b.dataset.thesis)return thesisPreview(b.dataset.thesis);
+      if(b.dataset.ref)return refAction(b.dataset.ref);
       if(b.dataset.service)return newOrder(b.dataset.service);
       if(b.dataset.order)return orderDetails(b.dataset.order);
       if(b.dataset.researcher)return researcherProfile(b.dataset.researcher);
@@ -219,6 +286,19 @@ function closeModal(){$("#modalBackdrop").classList.remove("show")}
 function newOrder(serviceType=""){let s=services.find(x=>x.type===serviceType);openModal(`<h2>إنشاء طلب خدمة أكاديمية</h2><form id="newOrderForm" class="form-grid"><div class="field full"><label>عنوان الطلب</label><input name="title" required value="${s?s.title:""}" placeholder="مثال: استشارة في خطة البحث"></div><div class="field"><label>نوع الخدمة</label><select name="service"><option>${s?s.title:"استشارة منهجية"}</option>${services.filter(x=>!s||x.type!==s.type).map(x=>`<option>${x.title}</option>`).join("")}</select></div><div class="field"><label>التخصص</label><select name="specialty"><option>علوم الإعلام والاتصال</option><option>العلوم الإنسانية والاجتماعية</option><option>الاقتصاد والتسيير</option><option>الحقوق</option><option>العلوم والتكنولوجيا</option><option>اللغات والترجمة</option></select></div><div class="field"><label>المنهجية المطلوبة</label><select name="method"><option>المنهج الوصفي</option><option>المنهج التحليلي</option><option>المنهج التجريبي</option><option>دراسة الحالة</option><option>المنهج المختلط</option><option>غير محدد / أحتاج استشارة</option></select></div><div class="field"><label>لغة العمل</label><select name="language"><option>العربية</option><option>الفرنسية</option><option>الإنجليزية</option></select></div><div class="field"><label>الميزانية التقديرية (دج)</label><input name="budget" type="number" min="0" placeholder="مثال: 15000"></div><div class="field"><label>الموعد المطلوب</label><input name="deadline" type="date"></div><div class="field full"><label>تفاصيل الطلب</label><textarea name="brief" required placeholder="اشرح احتياجك، المرحلة التي وصلت إليها، والمطلوب بالتحديد..."></textarea></div><div class="field full"><label><input type="checkbox" required style="width:auto"> أؤكد أنني أطلب دعماً أكاديمياً مشروعاً وأحترم النزاهة العلمية وحقوق الملكية.</label></div><div class="field full"><button class="btn btn-primary">إرسال الطلب للمراجعة</button></div></form>`);$("#newOrderForm").onsubmit=e=>{e.preventDefault();let fd=new FormData(e.target),id="AH-"+(1025+orders.length);orders.unshift({id,title:fd.get("title"),service:fd.get("service"),provider:"سيتم تعيين مختص",amount:Number(fd.get("budget"))||0,deposit:0,status:"قيد مراجعة الطلب",key:"review"});save();closeModal();nav("orders");toast("تم تسجيل طلبك التجريبي بنجاح")}}
 function orderDetails(id){let o=orders.find(x=>x.id===id);if(!o)return;openModal(`<h2>تفاصيل الطلب ${o.id}</h2><div class="order-row"><div class="order-info"><b>${o.title}</b><small>${o.provider}</small></div><span class="status ${statusClass(o.key)}">${o.status}</span></div><div class="grid-2" style="margin-top:14px"><div class="pay-card"><small>قيمة الطلب</small><div class="pay-amount">${money(o.amount)}</div></div><div class="pay-card"><small>العربون التقديري (30%)</small><div class="pay-amount">${money(Math.round(o.amount*.3))}</div></div></div><p style="font-size:11px;color:#8d99b8;line-height:1.9">بعد مراجعة الطلب سيتم إرسال عرض سعر نهائي، ثم تأكيد العربون قبل بدء التنفيذ. هذه دورة تجريبية.</p><div class="modal-actions"><button class="btn btn-primary" onclick="closeModal();nav('payments')">الانتقال للمدفوعات</button><button class="btn btn-outline" onclick="closeModal();nav('messages')">فتح غرفة المحادثة</button></div>`)}
 function researcherProfile(name){let r=researchers.find(x=>x.name===name);if(!r)return;openModal(`<h2>${r.name}</h2><p>${r.field}</p><p class="stars">★★★★★ <span style="color:#8d99b8">${r.rating} · ${r.jobs} مشروعاً منجزاً · ملف موثّق تجريبياً</span></p><p style="font-size:12px;color:#8d99b8;line-height:1.8">يقدم هذا الباحث خدمات الاستشارة والتوجيه ضمن تخصصه. يمكنك إرسال طلب ليتم التواصل معك.</p><button class="btn btn-primary" onclick="closeModal();newOrder()">اطلب استشارة</button>`)}
+function thesisPreview(id){let t=theses.find(x=>x.id===id);if(!t)return;openModal(`<h2>معاينة مذكرة منجزة — ${t.id}</h2><div class="thesis-doc"><div class="td-cover"><small>${t.level} · ${t.year}</small><h3>${t.title}</h3><p>${t.field}<br>${t.pages} صفحة · ${t.author}</p></div><div class="td-body"><h4>الملخص</h4><p>${t.abstract}</p><h4>فهرس المحتويات</h4><ol class="td-toc">${t.toc.map(x=>`<li>${x}</li>`).join("")}</ol><h4>مقتطف من المتن</h4><p>${t.excerpt}</p></div></div><div class="td-note">نموذج توضيحي غير حقيقي أُعدّ لعرض الواجهة فقط — لا يمثّل مذكرة مسلّمة فعلياً ولا بيانات طالب حقيقية.</div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">إغلاق المعاينة</button><button class="btn btn-primary" onclick="closeModal();newOrder()">اطلب مذكرة مشابهة</button></div>`)}
+function refAction(a){
+  if(a==="copy"){const link=`https://academia-hub-dz.pages.dev/?ref=${refState.code}`;
+    (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast("تم نسخ رابط الإحالة")).catch(()=>toast(link));return}
+  if(a==="simulate"){refState.clicks++;const n=refState.rows.length+1;
+    const pool=[["زبون تجريبي #"+n,"د. أمين شريف",9500],["زبون تجريبي #"+n,"أ. مريم بن عيسى",15000],["زبون تجريبي #"+n,"د. سمير بوزيان",22000]];
+    const p=pool[n%pool.length];
+    refState.rows.unshift({id:"R-"+(100+n),customer:p[0],provider:p[1],amount:p[2],rate:.1,stage:2,status:"بانتظار دفع الزبون",key:"pending"});
+    localStorage.setItem("ah_ref",JSON.stringify(refState));render();toast("تمت محاكاة إحالة جديدة — العمولة تُحتسب بعد الدفع");return}
+  if(a==="export"){let rows=[["الرقم","الزبون","مقدم الخدمة","قيمة الطلب","نسبة العمولة","قيمة العمولة","الحالة"],...refState.rows.map(r=>[r.id,r.customer,r.provider,r.amount,Math.round(r.rate*100)+"%",Math.round(r.amount*r.rate),r.status])];
+    let csv="\\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\\n");
+    let el=document.createElement("a");el.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));el.download="academia-hub-referrals-demo.csv";el.click();URL.revokeObjectURL(el.href);toast("تم تصدير كشف الإحالات")}
+}
 function preview(){openModal(`<h2>معاينة وثيقة — نموذج تجريبي</h2><div class="watermark-preview"><h3>دليل إعداد البحث الأكاديمي</h3><p>تبدأ عملية إعداد البحث بتحديد موضوع واضح قابل للدراسة، ثم صياغة الإشكالية والأسئلة البحثية بما يتناسب مع طبيعة التخصص وأهداف الدراسة.</p><p>يتم اختيار المنهج العلمي وأدوات جمع البيانات بناءً على طبيعة المشكلة البحثية، مع الالتزام بالتوثيق العلمي والأمانة الأكاديمية.</p><p>هذه معاينة توضيحية فقط. العلامة المائية الظاهرة نموذج بصري، وليست نظام حماية ملفات حقيقياً.</p></div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">إغلاق المعاينة</button></div>`)}
 function payDeposit(){openModal(`<h2>محاكاة دفع العربون</h2><div class="pay-card"><span class="tag">بيئة تجريبية</span><div class="pay-amount">5,400 دج</div><p style="font-size:11px;color:#8d99b8;line-height:1.8">هذه عملية محاكاة فقط. لن يتم خصم أي مبلغ ولن يتم الاتصال ببوابة دفع.</p><label class="field"><span>طريقة الدفع</span><select id="demoPayMethod"><option>الدفع الإلكتروني (محاكاة)</option><option>الدفع اليدوي (إثبات تجريبي)</option></select></label><button class="btn btn-primary" style="margin-top:16px" id="confirmDemoPay">تأكيد المحاكاة</button></div>`);$("#confirmDemoPay").onclick=()=>{closeModal();toast("نجحت المحاكاة فقط — لم يتم دفع أموال حقيقية")}}
 function exportCSV(){let rows=[["رقم الطلب","العنوان","المقدم","القيمة","الحالة"],...orders.map(o=>[o.id,o.title,o.provider,o.amount,o.status])];let csv="\\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="academia-hub-orders-demo.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير ملف الطلبات")}
@@ -230,5 +310,13 @@ $("#modalClose").onclick=closeModal;$("#modalBackdrop").onclick=e=>{if(e.target.
 $("#mobileMenu").onclick=()=>$("#sidebar").classList.toggle("open");
 $("#notifyBtn").onclick=()=>toast("لا توجد إشعارات جديدة في النسخة التجريبية");
 $("#langBtn").onclick=()=>{currentLang=currentLang==="ar"?"fr":currentLang==="fr"?"en":"ar";$("#langBtn").textContent=currentLang.toUpperCase()+" ▾";toast("تم تغيير تفضيل اللغة التجريبي؛ المحتوى الأساسي ما زال عربياً")};
+const themeBtn=$("#themeBtn");
+function applyTheme(){
+  const light=document.documentElement.classList.contains("light");
+  if(themeBtn)themeBtn.textContent=light?"☀️":"🌙";
+  try{localStorage.setItem("ah_theme",light?"light":"dark")}catch(e){}
+}
+if(themeBtn)themeBtn.onclick=()=>{document.documentElement.classList.toggle("light");applyTheme();toast(document.documentElement.classList.contains("light")?"تم تفعيل الوضع النهاري ☀️":"تم تفعيل الوضع الليلي 🌙")};
+applyTheme();
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 save();render();
