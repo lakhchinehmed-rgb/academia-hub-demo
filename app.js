@@ -1,9 +1,11 @@
 const $=(s,root=document)=>root.querySelector(s), $$=(s,root=document)=>[...root.querySelectorAll(s)];
-const initialOrders=[];
+const initialOrders=[
+{id:"AH-1024",title:"استشارة في منهجية البحث الوصفي",service:"استشارة منهجية",provider:"د. سمير بوزيان",amount:18000,deposit:5400,status:"بانتظار العربون",key:"pending"},
+{id:"AH-1021",title:"تدقيق لغوي لمذكرة ماستر",service:"تدقيق لغوي",provider:"أ. ليلى قادري",amount:12000,deposit:3600,status:"قيد الإنجاز",key:"review"}
+];
 const services=[
 {icon:"⌕",cat:"المنهجية",title:"استشارة في منهجية البحث العلمي",desc:"مرافقة في اختيار المنهج، بناء الإشكالية، الفرضيات وأدوات جمع البيانات.",price:4500,unit:"للجلسة",langs:"العربية · الفرنسية",type:"method"},
 {icon:"▤",cat:"التحليل الإحصائي",title:"تحليل البيانات باستخدام SPSS",desc:"تنظيم البيانات، الاختبارات الإحصائية وشرح النتائج ومناقشتها.",price:8500,unit:"ابتداءً من",langs:"العربية · الفرنسية",type:"stats"},
-{icon:"☷",cat:"أدوات البحث",title:"إعداد استمارات الاستبيان",desc:"تصميم استبيان منظم وفق إشكالية البحث ومحاوره، مع تحديد المجتمع والعينة ونوع الأسئلة وصيغة التسليم.",price:5500,unit:"ابتداءً من",langs:"العربية · الفرنسية · الإنجليزية",type:"survey"},
 {icon:"文",cat:"التدقيق اللغوي",title:"مراجعة وتدقيق أكاديمي",desc:"تصحيح لغوي وأسلـوبي مع الحفاظ على صوت الباحث ومحتوى عمله.",price:3000,unit:"ابتداءً من",langs:"العربية · الفرنسية · الإنجليزية",type:"proof"},
 {icon:"◫",cat:"التنسيق",title:"تنسيق المذكرات والبحوث",desc:"تنسيق العناوين والفهارس والجداول والمراجع وفق دليل المؤسسة.",price:2500,unit:"ابتداءً من",langs:"العربية · الفرنسية · الإنجليزية",type:"format"},
 {icon:"◎",cat:"الترجمة",title:"ترجمة أكاديمية متخصصة",desc:"ترجمة النصوص الأكاديمية مع مراجعة المصطلحات الخاصة بالتخصص.",price:5000,unit:"ابتداءً من",langs:"العربية · الفرنسية · الإنجليزية",type:"translate"},
@@ -15,293 +17,218 @@ const researchers=[
 {name:"د. أمين شريف",field:"الإحصاء وتحليل البيانات",initial:"أ",rating:"4.9",jobs:61,verified:true},
 {name:"أ. مريم بن عيسى",field:"الترجمة الأكاديمية",initial:"م",rating:"4.7",jobs:29,verified:true}
 ];
-function loadLocal(key,fallback){try{const value=JSON.parse(localStorage.getItem(key));return value??fallback}catch{return fallback}}
-let orders=[];
-let messages=[];
-let currentUser=null;
-let activeOrderCode="";
-let page="overview", role="student", activeChat=0, currentLang="ar";
-const pageHistory=[];
-const titles={overview:"نظرة عامة",services:"الخدمات الأكاديمية",surveys:"إعداد الاستبيانات",researchers:"سوق مقدمي الخدمات",provider:"حساب مقدم الخدمة",studentProfile:"ملفي الجامعي",orders:"طلباتي ومشاريعي",messages:"غرف المحادثة",library:"المكتبة الأكاديمية",payments:"المدفوعات",manage:"إدارة الطلبات",admin:"لوحة الإدارة"};
-function toast(s){let t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
-function save(){$("#orderCount").textContent=orders.length}
+const docs=[
+{t:"دليل إعداد مذكرة الماستر",m:"منهجية · العربية · مورد تجريبي",c:"gold",tag:"PDF"},
+{t:"دليل التوثيق APA الإصدار السابع",m:"توثيق المراجع · العربية والإنجليزية",c:"cyan",tag:"PDF"},
+{t:"نموذج خطة بحث أكاديمية",m:"قالب إرشادي قابل للمعاينة",c:"violet",tag:"DOC"}
+];
+let orders=JSON.parse(localStorage.getItem("ah_orders")||"null")||initialOrders;
+let messages=JSON.parse(localStorage.getItem("ah_messages")||"null")||[
+{who:"them",text:"مرحباً، اطلعت على تفاصيل طلبك. هل لديك دليل المنهجية الخاص بالكلية؟",time:"10:32"},
+{who:"me",text:"نعم، سأرفقه هنا. شكراً لك.",time:"10:35"}
+];
+let page="overview", role="student", currentLang="ar";
+const titles={overview:"نظرة عامة",services:"الخدمات الأكاديمية",researchers:"الباحثون والخبراء",orders:"طلباتي ومشاريعي",messages:"غرف المحادثة",library:"المكتبة الأكاديمية",payments:"المدفوعات",manage:"إدارة الطلبات",admin:"لوحة الإدارة"};
+
+function toast(s){let t=$("#toast");t.textContent=s;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+function save(){localStorage.setItem("ah_orders",JSON.stringify(orders));localStorage.setItem("ah_messages",JSON.stringify(messages));$("#orderCount").textContent=orders.length}
 function money(n){return new Intl.NumberFormat("ar-DZ").format(n)+" دج"}
 function statusClass(k){return k==="pending"?"pending":k==="review"?"review":k==="done"?"done":"pending"}
-function setSidebarOpen(open){const side=$("#sidebar"),overlay=$("#sidebarOverlay");side.classList.toggle("open",open);overlay.classList.toggle("visible",open);document.body.classList.toggle("sidebar-open",open)}
-function goBack(){if(pageHistory.length){const previous=pageHistory.pop();nav(previous,false)}else if(page!=="overview"){nav("overview",false)}else{setSidebarOpen(false)}}
-function nav(p,remember=true){if(['studentProfile','orders','messages','payments'].includes(p)&&!currentUser){authModal('login');toast('سجّل الدخول للوصول إلى بيانات حسابك.');return;}if(p==='provider'&&currentUser?.role!=='researcher'){toast('هذه المساحة مخصصة لمقدمي الخدمات المعتمدين.');return;}if(p==='admin'&&currentUser?.role!=='admin'){toast('لوحة الإحصائيات متاحة لمديري المنصة فقط.');return;}if(p==='manage'&&!['admin','staff'].includes(currentUser?.role)){toast('هذه الصفحة متاحة لفريق المنصة فقط.');return;}if(remember&&p!==page)pageHistory.push(page);page=p;$('#pageTitle').textContent=titles[p]||p;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===p));setSidebarOpen(false);render();}
+function nav(p){page=p;$("#pageTitle").textContent=titles[p]||p;$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===p));$("#sidebar").classList.remove("open");render()}
 function sectionHead(title,sub,action=""){return `<div class="section-head"><div><h2>${title}</h2><p>${sub||""}</p></div>${action}</div>`}
-function stats(){if(!currentUser)return '';return '<div class="stats"><div class="stat"><div class="stat-head">إجمالي طلباتك</div><strong>'+orders.length+'</strong><small>طلبات حسابك فقط</small></div><div class="stat"><div class="stat-head">قيد الإنجاز</div><strong>'+orders.filter(o=>o.key==='review').length+'</strong><small>طلباتك قيد المتابعة</small></div><div class="stat"><div class="stat-head">مكتمل</div><strong>'+orders.filter(o=>o.key==='done').length+'</strong><small>أعمال حسابك المسلّمة</small></div></div>'; }
-function orderRows(limit=5){return orders.slice(0,limit).map(o=>`<div class="order-row"><div class="order-icon">▤</div><div class="order-info"><b>${escapeHtml(o.title)}</b><small>${o.id} · ${escapeHtml(o.provider)}</small></div><span class="status ${statusClass(o.key)}">${o.status}</span><b class="price">${money(o.amount)}</b></div>`).join("")||'<div class="empty">لا توجد طلبات حتى الآن.</div>'}
-function overview(){const title=currentUser?'مرحباً، '+escapeHtml(currentUser.displayName||'بك'):'مساحتك الأكاديمية في مكان واحد';const desc=currentUser?'تابع طلباتك وتواصل مع مقدمي الخدمات ونظّم مشروعك البحثي.':'اكتشف الخدمات الأكاديمية ومقدمي الخدمات المعتمدين، وأنشئ حسابك لمتابعة مشروعك.';const actions=currentUser?'<button class="btn btn-primary" data-action="new-order">إنشاء طلب جديد</button>':'<button class="btn btn-primary" data-action="login">تسجيل الدخول</button><button class="btn btn-light" data-page="services">استكشف الخدمات</button>';const recent=currentUser?sectionHead('آخر الطلبات','تابع حالة مشاريعك الحالية','<button class="text-link" data-page="orders">عرض كل الطلبات</button>')+'<div class="panel"><div class="panel-title"><b>طلباتي الأخيرة</b><small>بيانات مرتبطة بحسابك</small></div>'+orderRows(4)+'</div>':sectionHead('ابدأ من هنا','خدمات أكاديمية واضحة وملفات مقدمي خدمات معتمدين');return '<div class="welcome"><div><div class="eyebrow">ACADEMIA HUB</div><h1>'+title+'</h1><p>'+desc+'</p></div><div class="welcome-actions">'+actions+'</div></div>'+stats()+recent+sectionHead('الخدمات الأكاديمية','اختر مجال الدعم الذي تحتاجه')+'<div class="cards">'+services.slice(0,3).map(s=>'<article class="service-card"><div class="card-top"><span class="tag">'+s.cat+'</span><span class="stat-icon">'+s.icon+'</span></div><h3>'+s.title+'</h3><p>'+s.desc+'</p><div class="card-foot"><span class="price">السعر بعد مراجعة الطلب</span><button class="btn btn-outline btn-small" data-service="'+s.type+'">التفاصيل</button></div></article>').join('')+'</div>'; }
-function servicesPage(){return `${sectionHead("الخدمات الأكاديمية","اختر الخدمة المناسبة، وسنساعدك في الوصول إلى المختص المناسب.")}<div class="toolbar"><input class="search" id="serviceSearch" placeholder="ابحث عن خدمة..."><select class="filter" id="serviceFilter"><option value="">كل المجالات</option>${[...new Set(services.map(s=>s.cat))].map(x=>`<option>${x}</option>`).join("")}</select><span class="tag">خدمات إرشاد ودعم أكاديمي</span></div><div class="cards" id="serviceCards">${serviceCards(services)}</div>`}
-function serviceCards(arr){return arr.map(s=>'<article class="service-card"><div class="card-top"><span class="tag">'+s.cat+'</span><span class="stat-icon">'+s.icon+'</span></div><h3>'+s.title+'</h3><p>'+s.desc+'</p><div class="meta"><span>حسب الاتفاق</span><span>'+s.langs+'</span></div><div class="card-foot"><div class="price">يحدد بعد مراجعة الطلب</div><button class="btn btn-dark btn-small" data-service="'+s.type+'">اطلب الخدمة</button></div></article>').join('');}
-function surveysPage(){return '<div class="section-head"><div><h2>مختبر إعداد الاستبيانات</h2><p>حوّل أهداف دراستك إلى استمارة منظمة قابلة للمراجعة والتصدير.</p></div><button class="btn btn-primary" data-service="survey">＋ إنشاء استمارة جديدة</button></div><div class="survey-hero"><div><span class="eyebrow">RESEARCH TOOLKIT</span><h2>استبيان مبني على منهجية بحثك</h2><p>حدد موضوع الدراسة، المجتمع والعينة، المحاور، ونوع الأسئلة. نرتب طلبك في ملف واضح للمختص.</p><button class="btn btn-primary" data-service="survey">ابدأ إعداد الاستبيان ←</button></div><div class="survey-orb">☷</div></div><div class="stats"><div class="stat"><div class="stat-head">أنواع الأسئلة</div><strong>5</strong><small>مفتوحة ومغلقة ومقياس ليكرت وغيرها</small></div><div class="stat"><div class="stat-head">تنظيم المحاور</div><strong>مرن</strong><small>حسب أهداف الدراسة</small></div><div class="stat"><div class="stat-head">صيغ التسليم</div><strong>3</strong><small>Word · PDF · نموذج إلكتروني</small></div><div class="stat"><div class="stat-head">مراجعة علمية</div><strong>اختيارية</strong><small>قبل اعتماد النسخة النهائية</small></div></div><div class="grid-2"><div class="panel"><div class="panel-title"><b>مراحل إعداد الاستمارة</b></div><div class="activity"><i class="activity-dot"></i><div><b>تحديد أهداف الدراسة</b><small>ربط الأسئلة بالإشكالية والتساؤلات الفرعية.</small></div></div><div class="activity"><i class="activity-dot"></i><div><b>بناء المحاور</b><small>تقسيم الاستمارة إلى محاور واضحة ومتسلسلة.</small></div></div><div class="activity"><i class="activity-dot"></i><div><b>صياغة الأسئلة</b><small>اختيار نوع السؤال ومقياس الإجابة المناسب.</small></div></div><div class="activity"><i class="activity-dot"></i><div><b>المراجعة والتسليم</b><small>مراجعة لغوية ومنهجية ثم إعداد النسخة المطلوبة.</small></div></div></div><div class="panel"><div class="panel-title"><b>ماذا تجهز قبل الطلب؟</b></div><p class="check-line">موضوع الدراسة وعنوانها الأولي</p><p class="check-line">الإشكالية والأهداف أو الفرضيات</p><p class="check-line">المجتمع المستهدف وحجم العينة إن توفر</p><p class="check-line">عدد المحاور والأسئلة المتوقع</p><p class="check-line">لغة الاستمارة وصيغة التسليم</p></div></div>'}
-function researchersPage(){return sectionHead("سوق مقدمي الخدمات","اختر مقدم الخدمة حسب الكفاءة والتقييم والتوفر، أو اطلب الانضمام إذا كنت تقدم خدمات أكاديمية.")+'<div class="welcome-actions" style="margin:12px 0"><button class="btn btn-primary" data-action="provider-apply">＋ التقدم كمقدم خدمة</button></div><div class="toolbar"><input class="search" id="researcherSearch" placeholder="ابحث بالاسم أو المهارة..."><select class="filter" id="providerAvailability"><option value="">كل حالات التوفر</option><option value="available">متاح</option><option value="busy">مشغول</option><option value="offline">غير متصل</option></select></div><div class="cards" id="researcherCards"><div class="empty">جارٍ تحميل ملفات مقدمي الخدمات المعتمدين...</div></div>'}
-function researcherCards(arr){if(!arr.length)return '<div class="empty">لا توجد ملفات مقدمي خدمات معتمدة تطابق البحث حالياً.</div>';return arr.map(r=>{const status=r.availability==="available"?"متاح لاستقبال الطلبات":r.availability==="busy"?"مشغول حالياً":"غير متصل";const badge=r.availability==="available"?"success":r.availability==="busy"?"warning":"muted";const types={student:"طالب",graduate:"متخرج",freelancer:"فريلانسر",other:"أخرى"};const stars="★".repeat(Math.round(r.rating||0))+"☆".repeat(5-Math.round(r.rating||0));return '<article class="researcher-card"><div class="researcher-avatar">'+escapeHtml((r.displayName||"م").slice(0,1))+'</div><h3>'+escapeHtml(r.displayName)+' <span style="color:#238166">✓</span></h3><p>'+escapeHtml(r.headline)+'</p><div class="stars">'+stars+' <span style="color:#8490a0">'+Number(r.rating||0).toFixed(1)+' · '+r.reviewCount+' تقييماً</span></div><div class="provider-meta"><span class="tag">'+(types[r.providerType]||"مقدم خدمة")+'</span><span class="availability '+badge+'">'+status+'</span></div><p class="provider-skills">'+(r.skills||[]).map(escapeHtml).join(" · ")+'</p><small>ملف مقدم خدمة معتمد</small><div style="margin-top:15px"><button class="btn btn-primary btn-small" data-provider-select="'+escapeHtml(r.id)+'" '+(r.availability!=="available"?"disabled":"")+'>'+(r.availability==="available"?"اختيار مقدم الخدمة":"غير متاح حالياً")+'</button></div></article>'}).join("")}
-function ordersPage(){return `${sectionHead("طلباتي ومشاريعي","جميع طلباتك ومراحل تنفيذها.",'<button class="btn btn-primary btn-small" data-action="new-order">＋ طلب جديد</button>')}<div class="toolbar"><select class="filter" id="orderFilter"><option value="">كل الحالات</option><option value="pending">بانتظار العربون</option><option value="review">قيد الإنجاز</option><option value="done">مكتمل</option></select></div><div class="table-wrap"><table class="data-table"><thead><tr><th>رقم الطلب</th><th>الخدمة</th><th>مقدم الخدمة</th><th>القيمة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="ordersTable">${orders.map(o=>`<tr><td><b>${o.id}</b></td><td>${escapeHtml(o.title)}</td><td>${escapeHtml(o.provider)}</td><td>${money(o.amount)}</td><td><span class="status ${statusClass(o.key)}">${o.status}</span></td><td><button class="btn btn-outline btn-small" data-order="${o.id}">التفاصيل</button> ${o.key==="done"&&o.researcherId?'<button class="btn btn-primary btn-small" data-rate-order="'+o.id+'">قيّم</button>':''}</td></tr>`).join("")}</tbody></table></div>`}
-function messagesPage(){
- const available=orders.filter(o=>o.publicCode||o.id);
- if(!activeOrderCode&&available.length)activeOrderCode=available[0].publicCode||available[0].id;
- const options=available.map(o=>"<option value=\""+escapeHtml(o.publicCode||o.id)+"\" "+((activeOrderCode===(o.publicCode||o.id))?"selected":"")+">"+escapeHtml(o.title)+" · "+escapeHtml(o.publicCode||o.id)+"</option>").join("");
- return sectionHead("غرف المحادثة","محادثات خاصة مرتبطة بطلباتك المسجلة.")+"<div class=\"panel\"><label class=\"field\"><span>اختر المشروع</span><select id=\"chatOrder\" "+(available.length?"":"disabled")+">"+options+"</select></label></div><div class=\"chat-layout\"><div class=\"chat-window\"><div class=\"chat-head\">محادثة المشروع <span class=\"tag\">"+escapeHtml(activeOrderCode||"لا يوجد طلب")+"</span></div><div class=\"chat-messages\" id=\"chatMessages\"><div class=\"empty\">جارٍ تحميل الرسائل...</div></div><form class=\"chat-compose\" id=\"chatForm\"><input id=\"chatInput\" placeholder=\"اكتب رسالتك هنا...\" required "+(available.length?"":"disabled")+"><button class=\"btn btn-dark\" "+(available.length?"":"disabled")+">إرسال ↗</button></form></div></div>"+(available.length?"":"<div class=\"empty\">سجّل الدخول وأنشئ طلباً أولاً لفتح غرفة محادثة خاصة به.</div>");
-}
-function libraryPage(){return sectionHead('المكتبة الأكاديمية','ستظهر هنا المراجع والملفات التي يتم اعتمادها وإتاحتها فعلياً.')+'<div class="panel empty"><b>المكتبة قيد التجهيز</b><p>لم تُنشر ملفات قابلة للتحميل بعد. لن نعرض موارد تجريبية على أنها ملفات حقيقية.</p></div>'; }
-function paymentsPage(){
- if(!currentUser)return sectionHead("المدفوعات","سجّل الدخول لعرض طلبات الدفع المرتبطة بحسابك.")+"<div class=\"empty\">يلزم تسجيل الدخول.</div>";
- if(!orders.length)return sectionHead("المدفوعات","طلبات الدفع مرتبطة بالطلبات الأكاديمية.")+"<div class=\"empty\">لا توجد طلبات بعد. أنشئ طلباً أكاديمياً أولاً.</div>";
- return sectionHead("المدفوعات","سجّل طلب دفع يدوي مرتبطاً بطلبك. لا يتم خصم أموال ولا توجد بوابة إلكترونية مفعّلة.")+"<div class=\"cards\">"+orders.map(o=>"<div class=\"pay-card\"><span class=\"tag\">"+escapeHtml(o.publicCode||o.id)+"</span><h3>"+escapeHtml(o.title)+"</h3><label class=\"field\"><span>المبلغ بالدينار الجزائري</span><input type=\"number\" min=\"1\" max=\"100000000\" step=\"1\" id=\"pay-amount-"+escapeHtml(o.id)+"\" value=\""+(o.amount||"")+"\" placeholder=\"أدخل المبلغ\"></label><label class=\"field\"><span>طريقة الدفع</span><select id=\"pay-method-"+escapeHtml(o.id)+"\"><option value=\"manual_transfer\">تحويل يدوي</option><option value=\"cash\">نقداً</option></select></label><button class=\"btn btn-primary\" data-payment-order=\""+escapeHtml(o.publicCode||o.id)+"\" data-payment-id=\""+escapeHtml(o.id)+"\">تسجيل طلب الدفع</button></div>").join("")+"</div>";
-}
-function managePage(){return sectionHead('إدارة الطلبات','راجع الطلبات الواردة وحدّث حالتها؛ تُحفظ التغييرات على الخادم.')+'<div class="table-wrap"><table class="data-table"><thead><tr><th>الطلب</th><th>صاحب الطلب</th><th>الميزانية</th><th>الحالة</th><th>تحديث الحالة</th></tr></thead><tbody>'+orders.map(o=>'<tr><td><b>'+escapeHtml(o.id)+'</b><br>'+escapeHtml(o.title)+'</td><td>'+escapeHtml(o.studentName||'—')+'</td><td>'+money(o.amount||0)+'</td><td><span class="status '+statusClass(o.key)+'">'+escapeHtml(o.status)+'</span></td><td><select class="filter" data-status-order="'+escapeHtml(o.id)+'"><option value="review" '+(o.key==='review'?'selected':'')+'>قيد المراجعة</option><option value="pending" '+(o.key==='pending'?'selected':'')+'>بانتظار الدفع</option><option value="done" '+(o.key==='done'?'selected':'')+'>مكتمل</option><option value="cancelled" '+(o.key==='cancelled'?'selected':'')+'>ملغى</option></select></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا توجد طلبات حالياً.</td></tr>'+'</tbody></table></div>'; }
-function adminPage(){return sectionHead("لوحة إدارة Academia Hub","إحصائيات شاملة وسرية لا تظهر إلا لمدير النظام.")+"<div class='panel' id='adminAnalyticsPanel'><div class='panel-title'><b>المؤشرات العامة للمنصة</b><small>بيانات مباشرة من قاعدة البيانات</small></div><div class='empty'>جارٍ تحميل الإحصائيات...</div></div><div class='panel'><div class='panel-title'><b>طلبات الانضمام كمقدم خدمة</b><small>تحقق من النماذج والأعمال قبل الاعتماد</small></div><div id='adminProvidersList'><div class='empty'>جارٍ تحميل الطلبات...</div></div></div><div class='panel' style='margin-top:18px'><div class='panel-title'><b>نسبة عمولة المنصة</b><small>النسبة الافتراضية 20% ويمكن تعديلها قبل بدء التشغيل</small></div><form id='adminCommissionForm' class='form-grid'><div class='field'><label>العمولة (%)</label><input name='commissionPercent' type='number' min='0' max='50' step='0.5' value='20'></div><div class='field'><button class='btn btn-primary'>حفظ نسبة العمولة</button></div></form></div><div class='panel' style='margin-top:18px'><div class='panel-title'><b>سجل المستحقات والعمولات</b><small>التسوية تسجل بعد تحويل المستحق خارج المنصة</small></div><div id='adminEarningsList'><div class='empty'>جارٍ تحميل السجل...</div></div></div><div class='panel' style='margin-top:18px'><div class='panel-title'><b>إدارة حسابات المستخدمين</b><small>تغيير الدور وحالة الحساب</small></div><div id='adminUsersList'><div class='empty'>جارٍ تحميل الحسابات...</div></div></div><div class='panel' style='margin-top:18px'><div class='panel-title'><b>سجل عمليات الإدارة</b><small>آخر 50 عملية</small></div><div id='adminAuditLogs'><div class='empty'>جارٍ تحميل سجل العمليات...</div></div></div>";}
-function render(){let views={overview,services:servicesPage,surveys:surveysPage,researchers:researchersPage,provider:providerPage,studentProfile:studentProfilePage,orders:ordersPage,messages:messagesPage,library:libraryPage,payments:paymentsPage,manage:managePage,admin:adminPage};$("#content").innerHTML=(views[page]||overview)();bindPage();if(page==="admin"&&currentUser?.role==="admin"){loadAdminAnalytics();loadAdminUsers();loadAdminAuditLogs();loadAdminProviders();loadAdminCommission();loadAdminEarnings();}if(page==="researchers")loadProviders();if(page==="provider"){loadProviderProfile();loadProviderEarnings();}if(page==="studentProfile")loadStudentProfile();if(window.lucide)lucide.createIcons()}
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function openModal(html){$("#modalBody").innerHTML=html;$("#modalBackdrop").classList.add("show")}
-function closeModal(){$("#modalBackdrop").classList.remove("show")}
-function newOrder(serviceType=""){
-  const s=services.find(x=>x.type===serviceType);
-  openModal(`<h2>إنشاء طلب خدمة أكاديمية</h2><form id="newOrderForm" class="form-grid">
-    <div class="field full"><label for="orderTitle">عنوان الطلب</label><input id="orderTitle" name="title" maxlength="140" required value="${s?escapeHtml(s.title):""}" placeholder="مثال: استشارة في خطة البحث"></div>
-    <div class="field"><label for="orderService">نوع الخدمة</label><select id="orderService" name="service"><option>${s?escapeHtml(s.title):"استشارة منهجية"}</option>${services.filter(x=>!s||x.type!==s.type).map(x=>`<option>${escapeHtml(x.title)}</option>`).join("")}</select></div>
-    <div class="field"><label for="orderSpecialty">التخصص</label><select id="orderSpecialty" name="specialty"><option>علوم الإعلام والاتصال</option><option>العلوم الإنسانية والاجتماعية</option><option>الاقتصاد والتسيير</option><option>الحقوق</option><option>العلوم والتكنولوجيا</option><option>اللغات والترجمة</option></select></div>
-    <div class="field"><label for="orderMethod">المنهجية المطلوبة</label><select id="orderMethod" name="method"><option>المنهج الوصفي</option><option>المنهج التحليلي</option><option>المنهج التجريبي</option><option>دراسة الحالة</option><option>المنهج المختلط</option><option>غير محدد / أحتاج استشارة</option></select></div>
-    <div class="field"><label for="orderLanguage">لغة العمل</label><select id="orderLanguage" name="language"><option>العربية</option><option>الفرنسية</option><option>الإنجليزية</option></select></div>
-    <div class="field"><label for="orderBudget">الميزانية التقديرية (دج)</label><input id="orderBudget" name="budget" type="number" min="1" max="100000000" step="1" placeholder="مثال: 15000"></div>
-    <div class="field"><label for="orderDeadline">الموعد المطلوب</label><input id="orderDeadline" name="deadline" type="date"></div>
-    <div class="field full"><label for="orderBrief">تفاصيل الطلب</label><textarea id="orderBrief" name="brief" maxlength="3000" required placeholder="اشرح احتياجك، المرحلة التي وصلت إليها، والمطلوب بالتحديد..."></textarea></div>
-    <div class="field full"><label><input type="checkbox" name="integrity" required style="width:auto"> أؤكد أنني أطلب دعماً أكاديمياً مشروعاً وأحترم النزاهة العلمية وحقوق الملكية.</label></div>
-    <div class="field full"><button class="btn btn-primary">إرسال الطلب للمراجعة</button></div>
-  </form>`);
-  const form=$("#newOrderForm"), deadline=$("#orderDeadline");
-  if(deadline){const today=new Date();deadline.min=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10)}
-  form.onsubmit=async e=>{
-    e.preventDefault();
-    const fd=new FormData(form), title=String(fd.get("title")||"").trim(), brief=String(fd.get("brief")||"").trim();
-    const budgetRaw=String(fd.get("budget")||"").trim(), budget=budgetRaw?Number(budgetRaw):0;
-    if(!title||!brief){toast("يرجى إدخال عنوان الطلب والتفاصيل");return}
-    if(budgetRaw&&(!Number.isSafeInteger(budget)||budget<1||budget>100000000)){toast("تحقق من قيمة الميزانية المدخلة");return}
-    const due=String(fd.get("deadline")||"");
-    if(due&&due<deadline.min){toast("الموعد المطلوب لا يمكن أن يكون في الماضي");return}
-    await submitRequest({title,serviceType:String(fd.get("service")||""),specialty:String(fd.get("specialty")||""),methodology:String(fd.get("method")||""),language:String(fd.get("language")||""),brief,budget:budget||null,deadline:due||null,details:{}});
-  };
+
+/* ================= views ================= */
+function stats(){return `<div class="stats">
+<div class="stat tilt shine"><div class="stat-head">إجمالي الطلبات <span class="stat-icon">▤</span></div><strong>${orders.length}</strong><small>طلباتك المسجلة</small></div>
+<div class="stat tilt shine"><div class="stat-head">قيد الإنجاز <span class="stat-icon">◷</span></div><strong>${orders.filter(o=>o.key==="review").length}</strong><small>تتم متابعتها حالياً</small></div>
+<div class="stat tilt shine"><div class="stat-head">مكتمل <span class="stat-icon">✓</span></div><strong>${orders.filter(o=>o.key==="done").length}</strong><small>أعمال تم تسليمها</small></div>
+<div class="stat tilt shine"><div class="stat-head">رصيد المدفوعات <span class="stat-icon">◈</span></div><strong>9,000</strong><small>دج · بيانات تجريبية</small></div></div>`}
+function orderRows(limit=5){return orders.slice(0,limit).map(o=>`<div class="order-row"><div class="order-icon">▤</div><div class="order-info"><b>${o.title}</b><small>${o.id} · ${o.provider}</small></div><span class="status ${statusClass(o.key)}">${o.status}</span><b class="price">${money(o.amount)}</b></div>`).join("")||'<div class="empty">لا توجد طلبات حتى الآن.</div>'}
+
+function overview(){return `<div class="hero">
+<div class="hero-text">
+<div class="eyebrow">ACADEMIC WORKSPACE · 3D EDITION</div>
+<h1>مرحباً بك في <span class="grad">Academia Hub</span> 👋</h1>
+<p>مساحتك لتنظيم خدماتك الأكاديمية والتواصل مع الخبراء ومتابعة مشاريعك — الآن بواجهة ثلاثية الأبعاد كاملة التفاعل.</p>
+<div class="welcome-actions"><button class="btn btn-primary" data-action="new-order">＋ إنشاء طلب جديد</button><button class="btn btn-light" data-page="services">استكشف الخدمات ←</button></div>
+<div class="hero-chips"><span class="chip">◇ مجسم تفاعلي WebGL</span><span class="chip">◈ بطاقات تميل حسب المؤشر</span><span class="chip">◉ كارت 3D قابل للقلب</span><span class="chip">✦ انتقالات حركية</span></div>
+</div>
+<div class="hero-visual" id="heroVisual">
+<div class="hero-ring"></div>
+<canvas id="heroCanvas"></canvas>
+<div class="hero-fallback"><div class="cube-logo"><div class="cube-inner"><span class="face f1">A</span><span class="face f2">H</span><span class="face f3">A</span><span class="face f4">H</span><span class="face f5">3D</span><span class="face f6">3D</span></div></div></div>
+<div class="hero-hint">اسحب المجسم للتدوير · حرّك المؤشر فوقه</div>
+</div>
+</div>
+${stats()}
+${sectionHead("آخر الطلبات","تابع حالة مشاريعك الحالية",'<button class="text-link" data-page="orders">عرض كل الطلبات ←</button>')}
+<div class="panel"><div class="panel-title"><b>المشاريع النشطة</b><small>آخر تحديث قبل قليل</small></div>${orderRows(4)}</div>
+<div class="grid-2"><div>${sectionHead("خدمات قد تهمك","اختيارات شائعة")}<div class="panel">${services.slice(0,3).map(s=>`<div class="order-row"><div class="order-icon">${s.icon}</div><div class="order-info"><b>${s.title}</b><small>${s.cat}</small></div><button class="btn btn-outline btn-small" data-service="${s.type}">التفاصيل</button></div>`).join("")}</div></div>
+<div>${sectionHead("آخر النشاطات","تحديثات حسابك")}<div class="panel"><div class="activity"><i class="activity-dot"></i><div><b>تم إنشاء طلبك AH-1024</b><small>اليوم · بانتظار تأكيد العربون</small></div></div><div class="activity"><i class="activity-dot"></i><div><b>وصلتك رسالة من الباحث</b><small>اليوم · غرفة مشروع المنهجية</small></div></div><div class="activity"><i class="activity-dot"></i><div><b>تم تحديث المكتبة الأكاديمية</b><small>أمس · تمت إضافة موارد جديدة</small></div></div></div></div></div>`}
+
+function servicesPage(){return `${sectionHead("الخدمات الأكاديمية","اختر الخدمة المناسبة، وسنساعدك في الوصول إلى المختص المناسب.")}<div class="toolbar"><input class="search" id="serviceSearch" placeholder="ابحث عن خدمة..."><select class="filter" id="serviceFilter"><option value="">كل المجالات</option>${[...new Set(services.map(s=>s.cat))].map(x=>`<option>${x}</option>`).join("")}</select><span class="tag">خدمات إرشاد ودعم أكاديمي</span></div><div class="cards" id="serviceCards">${serviceCards(services)}</div>`}
+function serviceCards(arr){return arr.map(s=>`<article class="service-card tilt shine"><div class="card-top"><span class="tag">${s.cat}</span><span class="mini-cube"><span class="mc-face mc-top"></span><span class="mc-face mc-front"></span><span class="mc-face mc-side"></span></span></div><h3>${s.title}</h3><p>${s.desc}</p><div class="meta"><span>◷ حسب الاتفاق</span><span>◎ ${s.langs}</span></div><div class="card-foot"><div class="price">${money(s.price)} <small>${s.unit}</small></div><button class="btn btn-dark btn-small" data-service="${s.type}">اطلب الخدمة ←</button></div></article>`).join("")}
+
+function researchersPage(){return `${sectionHead("الباحثون والخبراء","بطاقات ثلاثية الأبعاد — مرّر فوقها أو انقر لقلب البطاقة.")}<div class="toolbar"><input class="search" id="researcherSearch" placeholder="ابحث باسم الباحث أو التخصص..."><select class="filter"><option>كل التخصصات</option><option>علوم اجتماعية</option><option>إحصاء</option><option>لغات</option></select></div><div class="cards" id="researcherCards">${researcherCards(researchers)}</div>`}
+function researcherCards(arr){return arr.map(r=>`<div class="flip" tabindex="0"><div class="flip-inner">
+<div class="flip-front"><div class="researcher-avatar">${r.initial}</div><h3>${r.name} <span class="ok">✓</span></h3><p>${r.field}</p><div class="stars">★★★★★ <span>${r.rating} · ${r.jobs} مشروعاً</span></div><span class="tag">باحث موثّق تجريبياً</span><small class="flip-hint">مرّر أو انقر لقلب البطاقة ↻</small></div>
+<div class="flip-back"><h3>${r.name}</h3><p>${r.field}</p><ul class="back-list"><li>التقييم: ${r.rating} من 5</li><li>${r.jobs} مشروعاً منجزاً</li><li>ملف موثّق تجريبياً</li></ul><button class="btn btn-primary btn-small" data-researcher="${r.name}">عرض الملف وطلب استشارة</button></div>
+</div></div>`).join("")}
+
+function ordersPage(){return `${sectionHead("طلباتي ومشاريعي","جميع طلباتك ومراحل تنفيذها.",'<button class="btn btn-primary btn-small" data-action="new-order">＋ طلب جديد</button>')}<div class="toolbar"><select class="filter" id="orderFilter"><option value="">كل الحالات</option><option value="pending">بانتظار العربون</option><option value="review">قيد الإنجاز</option><option value="done">مكتمل</option></select></div><div class="table-wrap"><table class="data-table"><thead><tr><th>رقم الطلب</th><th>الخدمة</th><th>الباحث</th><th>القيمة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="ordersTable">${orders.map(o=>`<tr><td><b>${o.id}</b></td><td>${o.title}</td><td>${o.provider}</td><td>${money(o.amount)}</td><td><span class="status ${statusClass(o.key)}">${o.status}</span></td><td><button class="btn btn-outline btn-small" data-order="${o.id}">التفاصيل</button></td></tr>`).join("")}</tbody></table></div>`}
+
+function messagesPage(){return `${sectionHead("غرف المحادثة","تواصل مع الباحثين ضمن غرفة خاصة بكل مشروع.")}<div class="chat-layout"><div class="chat-list"><div class="chat-person active"><b>د. سمير بوزيان</b><small>طلب استشارة المنهجية · AH-1024</small></div><div class="chat-person"><b>أ. ليلى قادري</b><small>تدقيق لغوي · AH-1021</small></div></div><div class="chat-window"><div class="chat-head">د. سمير بوزيان <span class="tag">غرفة المشروع AH-1024</span></div><div class="chat-messages" id="chatMessages">${messages.map(m=>`<div class="bubble ${m.who==="me"?"mine":""}">${escapeHtml(m.text)}<small>${m.time}</small></div>`).join("")}</div><form class="chat-compose" id="chatForm"><input id="chatInput" placeholder="اكتب رسالتك هنا..." required><button class="btn btn-dark">إرسال ↗</button></form></div></div><p style="font-size:10px;color:#667191;margin-top:10px">المحادثات في هذه النسخة محفوظة محلياً على المتصفح وليست اتصالاً حقيقياً بمستخدم آخر.</p>`}
+
+function libraryPage(){return `${sectionHead("المكتبة الأكاديمية","كتب ونماذج ثلاثية الأبعاد — مرّر فوق الغلاف ليُفتح.")}<div class="books">${docs.map(d=>`<div class="book-card"><div class="book ${d.c}"><div class="book-spine"></div><div class="book-pages"><p>${d.m}</p></div><div class="book-cover"><span class="book-tag">${d.tag}</span><b>${d.t}</b><small>ACADEMIA HUB</small></div></div><div class="book-info"><b>${d.t}</b><small>${d.m}</small><button class="btn btn-outline btn-small" data-action="preview">معاينة الوثيقة</button></div></div>`).join("")}</div>`}
+
+function paymentsPage(){return `${sectionHead("المدفوعات والفواتير","تابع العربون والمبالغ المتبقية. هذه محاكاة وليست معاملات مالية حقيقية.")}<div class="grid-2"><div class="pay-card"><span class="tag">طلب AH-1024</span><h3>استشارة في منهجية البحث الوصفي</h3><div class="pay-amount">${money(18000)}</div><div class="progress"><span></span></div><div style="display:flex;justify-content:space-between;font-size:10px;color:#8d99b8;margin:9px 0 17px"><span>العربون المطلوب: ${money(5400)}</span><span>30%</span></div><div class="ccard tilt shine" style="margin-bottom:16px"><div class="cc-top"><span>ACADEMIA HUB</span><span class="cc-brand">DEMO CARD</span></div><div class="cc-chip"></div><div class="cc-num">•••• •••• •••• 2026</div><div class="cc-bot"><span>AHMED · DEMO</span><span>12/29</span></div><div class="cc-shine"></div></div><button class="btn btn-primary" data-action="pay-deposit">محاكاة دفع العربون</button></div>
+<div class="pay-card"><span class="tag">طرق الدفع المتاحة في النموذج</span><h3>اختر طريقة الدفع التجريبية</h3><div class="order-row"><div class="order-icon">C</div><div class="order-info"><b>الدفع الإلكتروني</b><small>واجهة محاكاة فقط — لا يتم خصم أي مبلغ</small></div></div><div class="order-row"><div class="order-icon">▧</div><div class="order-info"><b>الدفع اليدوي</b><small>إرفاق إثبات دفع تجريبي لمراجعته</small></div></div><p style="font-size:10px;color:#f0c27b;line-height:1.8">لن يتم إرسال أموال أو التواصل مع بنك أو بوابة دفع حقيقية من هذه النسخة.</p></div></div>`}
+
+function managePage(){return `${sectionHead("إدارة الطلبات","مساحة تجريبية لفريق المنصة لمراجعة الطلبات وتحديثها.")}<div class="table-wrap"><table class="data-table"><thead><tr><th>الطلب</th><th>العميل</th><th>القيمة</th><th>الحالة</th><th>إجراء الفريق</th></tr></thead><tbody>${orders.map(o=>`<tr><td><b>${o.id}</b><br>${o.title}</td><td>أحمد محمد</td><td>${money(o.amount)}</td><td><span class="status ${statusClass(o.key)}">${o.status}</span></td><td><button class="btn btn-outline btn-small" data-order="${o.id}">مراجعة</button></td></tr>`).join("")}</tbody></table></div>`}
+
+function adminPage(){return `${sectionHead("لوحة إدارة Academia Hub","مؤشرات تشغيلية تجريبية لإدارة المنصة.")}${stats()}<div class="grid-2"><div class="panel"><div class="panel-title"><b>ملخص المنصة</b><small>بيانات Demo</small></div>${[["عدد الباحثين المعتمدين","24"],["الخدمات المنشورة","38"],["طلبات هذا الشهر","76"],["طلبات تحتاج مراجعة","5"]].map(x=>`<div class="order-row"><div class="order-info"><b>${x[0]}</b></div><strong>${x[1]}</strong></div>`).join("")}</div><div class="panel"><div class="panel-title"><b>إجراءات الإدارة</b></div><button class="btn btn-outline" data-action="new-order">إنشاء طلب تجريبي</button> <button class="btn btn-outline" data-action="export">تصدير الطلبات CSV</button><p style="font-size:10px;color:#667191;line-height:1.8">هذه اللوحة تعرض بيانات محلية توضيحية ولا تمنح صلاحيات حقيقية أو تتصل بخادم.</p></div></div>`}
+
+/* ================= 3D hero (WebGL) ================= */
+let hero=null;
+function disposeHero(){
+  if(!hero)return;
+  cancelAnimationFrame(hero.raf);
+  window.removeEventListener("resize",hero.onResize);
+  window.removeEventListener("pointerup",hero.onUp);
+  try{hero.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())}});hero.renderer.dispose()}catch(e){}
+  hero=null;
 }
-function rateProviderModal(orderCode){
- const order=orders.find(o=>o.id===orderCode);if(!order||!order.researcherId)return;
- openModal("<h2>تقييم مقدم الخدمة</h2><p style='font-size:12px;color:#718096'>قيّم جودة العمل والالتزام بالتعليمات والموعد.</p><form id='providerReviewForm' class='form-grid'><div class='field'><label>التقييم بالنجوم</label><select name='rating'><option value='5'>★★★★★ ممتاز</option><option value='4'>★★★★ جيد جداً</option><option value='3'>★★★ جيد</option><option value='2'>★★ يحتاج تحسين</option><option value='1'>★ ضعيف</option></select></div><div class='field full'><label>ملاحظتك (اختياري)</label><textarea name='review' maxlength='500' placeholder='اكتب رأيك في التجربة...'></textarea></div><div class='field full'><button class='btn btn-primary'>إرسال التقييم</button></div></form>");
- $("#providerReviewForm").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget).entries());d.rating=Number(d.rating);const result=await apiRequest("/api/orders/"+encodeURIComponent(orderCode)+"/review",{method:"POST",body:JSON.stringify(d)});if(!result.ok){toast(result.data.error||"تعذر حفظ التقييم");return}closeModal();toast("شكراً لك، تم حفظ تقييمك")};
+function initHero(){
+  const box=$("#heroVisual"), canvas=$("#heroCanvas");
+  if(!box||!canvas)return;
+  if(typeof THREE==="undefined"){box.classList.add("no3d");return}
+  try{
+    const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+    renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+    const scene=new THREE.Scene();
+    const camera=new THREE.PerspectiveCamera(45,1,.1,100); camera.position.set(0,0,7.4);
+    const group=new THREE.Group(); scene.add(group);
+
+    const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.35,1),new THREE.MeshStandardMaterial({color:0x111c38,metalness:.92,roughness:.22,emissive:0x0a1a36,emissiveIntensity:.9}));
+    group.add(core);
+    const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(2.1,1),new THREE.MeshBasicMaterial({color:0xf0c27b,wireframe:true,transparent:true,opacity:.25}));
+    group.add(shell);
+    const shell2=new THREE.Mesh(new THREE.TorusGeometry(2.6,.012,6,90),new THREE.MeshBasicMaterial({color:0x6ee7ff,transparent:true,opacity:.55}));
+    shell2.rotation.x=Math.PI/2.4; group.add(shell2);
+
+    const defs=[
+      {g:new THREE.OctahedronGeometry(.33),c:0x6ee7ff,r:2.95,s:1.15,t:0},
+      {g:new THREE.TorusGeometry(.3,.1,12,40),c:0xf0c27b,r:3.35,s:-.85,t:1.6},
+      {g:new THREE.BoxGeometry(.42,.42,.42),c:0xa78bfa,r:2.65,s:1.7,t:3.1},
+      {g:new THREE.DodecahedronGeometry(.27),c:0x34d399,r:3.7,s:-1.25,t:4.6},
+      {g:new THREE.TetrahedronGeometry(.3),c:0xf87171,r:3.05,s:1.4,t:5.7}
+    ];
+    const orbiters=defs.map(d=>{const m=new THREE.Mesh(d.g,new THREE.MeshStandardMaterial({color:d.c,emissive:d.c,emissiveIntensity:.4,metalness:.6,roughness:.3}));m.userData=d;group.add(m);return m});
+
+    const N=700,pos=new Float32Array(N*3);
+    for(let i=0;i<N;i++){const r=4.2+Math.random()*6,t=Math.random()*Math.PI*2,p=Math.acos(2*Math.random()-1);pos[i*3]=r*Math.sin(p)*Math.cos(t);pos[i*3+1]=r*Math.sin(p)*Math.sin(t);pos[i*3+2]=r*Math.cos(p)}
+    const starsGeo=new THREE.BufferGeometry(); starsGeo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    const stars=new THREE.Points(starsGeo,new THREE.PointsMaterial({color:0x9db4ff,size:.05,transparent:true,opacity:.75}));
+    scene.add(stars);
+
+    scene.add(new THREE.AmbientLight(0x8ea8ff,.75));
+    const d1=new THREE.DirectionalLight(0xffd9a0,2.6); d1.position.set(4,5,6); scene.add(d1);
+    const d2=new THREE.DirectionalLight(0x66aaff,1.6); d2.position.set(-5,-2,-4); scene.add(d2);
+    const d3=new THREE.DirectionalLight(0xa78bfa,.9); d3.position.set(0,-5,3); scene.add(d3);
+
+    let tx=0,ty=0,baseX=0,baseY=0,vx=0,vy=0,drag=false,lx=0,ly=0;
+    const onMove=e=>{const r=box.getBoundingClientRect();tx=(e.clientX-r.left)/r.width-.5;ty=(e.clientY-r.top)/r.height-.5;if(drag){vx+=(e.clientX-lx)*.006;vy+=(e.clientY-ly)*.006;lx=e.clientX;ly=e.clientY}};
+    const onDown=e=>{drag=true;lx=e.clientX;ly=e.clientY};
+    const onUp=()=>drag=false;
+    box.addEventListener("pointermove",onMove);
+    box.addEventListener("pointerdown",onDown);
+    window.addEventListener("pointerup",onUp);
+
+    const onResize=()=>{const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
+    onResize(); window.addEventListener("resize",onResize);
+
+    let last=performance.now();
+    const loop=t=>{
+      const dt=Math.min(.05,(t-last)/1000); last=t;
+      baseY+=.004+vx; baseX=Math.max(-1,Math.min(1,baseX+vy)); vx*=.93; vy*=.93;
+      group.rotation.y=baseY+tx*.55;
+      group.rotation.x=Math.max(-.9,Math.min(.9,baseX+ty*.45));
+      core.rotation.y+=dt*.35; core.rotation.x+=dt*.12;
+      shell.rotation.y-=dt*.14; shell.rotation.x+=dt*.05;
+      shell2.rotation.z+=dt*.2;
+      orbiters.forEach(m=>{const u=m.userData,a=t*.001*u.s+u.t;m.position.set(Math.cos(a)*u.r,Math.sin(a*.8)*.9,Math.sin(a)*u.r);m.rotation.x+=dt*1.6;m.rotation.y+=dt*2.1});
+      stars.rotation.y+=dt*.02;
+      renderer.render(scene,camera);
+      hero.raf=requestAnimationFrame(loop);
+    };
+    hero={renderer,scene,camera,onResize,onUp,raf:requestAnimationFrame(loop)};
+  }catch(err){console.warn("3D fallback:",err);box.classList.add("no3d")}
 }
 
-function orderDetails(id){const o=orders.find(x=>x.id===id);if(!o)return;openModal('<h2>تفاصيل الطلب '+escapeHtml(o.id)+'</h2><div class="order-row"><div class="order-info"><b>'+escapeHtml(o.title)+'</b><small>'+escapeHtml(o.provider)+'</small></div><span class="status '+statusClass(o.key)+'">'+escapeHtml(o.status)+'</span></div><div class="pay-card" style="margin-top:14px"><small>الميزانية التقديرية</small><div class="pay-amount">'+(o.amount?money(o.amount):'لم تحدد')+'</div></div><div class="panel" style="margin-top:14px"><b>بيانات الطلب</b><p style="font-size:14px;line-height:2;color:#596579">الخدمة: '+escapeHtml(o.service||'—')+'<br>التخصص: '+escapeHtml(o.specialty||'—')+'<br>المنهجية: '+escapeHtml(o.method||'—')+'<br>لغة العمل: '+escapeHtml(o.language||'—')+'<br>الموعد المطلوب: '+escapeHtml(o.deadline||'غير محدد')+'<br>التفاصيل: '+escapeHtml(o.brief||'لا توجد تفاصيل إضافية')+'</p></div>'+Object.entries(o.details||{}).filter(([k,v])=>k!=='integrity'&&v!==''&&v!==null&&v!==undefined).map(([k,v])=>'<div class="order-row"><div class="order-info"><b>'+escapeHtml(k)+'</b><small>'+escapeHtml(Array.isArray(v)?v.join('، '):String(v))+'</small></div></div>').join('')+'<p class="muted-note">يُراجع الطلب أولاً، ثم يُحدَّد السعر النهائي وطريقة الدفع مع فريق المنصة. لا يتم تحصيل أي مبلغ تلقائياً من هذه الصفحة.</p><div class="modal-actions"><button class="btn btn-primary" onclick="closeModal();nav(\'payments\')">الانتقال للمدفوعات</button><button class="btn btn-outline" onclick="closeModal();nav(\'messages\')">فتح غرفة المحادثة</button></div>');}
-function preview(){openModal(`<h2>معاينة وثيقة — نموذج تجريبي</h2><div class="watermark-preview"><h3>دليل إعداد البحث الأكاديمي</h3><p>تبدأ عملية إعداد البحث بتحديد موضوع واضح قابل للدراسة، ثم صياغة الإشكالية والأسئلة البحثية بما يتناسب مع طبيعة التخصص وأهداف الدراسة.</p><p>يتم اختيار المنهج العلمي وأدوات جمع البيانات بناءً على طبيعة المشكلة البحثية، مع الالتزام بالتوثيق العلمي والأمانة الأكاديمية.</p><p>هذه معاينة توضيحية فقط. العلامة المائية الظاهرة نموذج بصري، وليست نظام حماية ملفات حقيقياً.</p></div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">إغلاق المعاينة</button></div>`)}
+/* ================= render & bindings ================= */
+function render(){
+  const views={overview,services:servicesPage,researchers:researchersPage,orders:ordersPage,messages:messagesPage,library:libraryPage,payments:paymentsPage,manage:managePage,admin:adminPage};
+  disposeHero();
+  $("#content").innerHTML=`<div class="page3d">${(views[page]||overview)()}</div>`;
+  bindPage(); bindTilt();
+  if(page==="overview")initHero();
+}
+function bindTilt(root){
+  $$(".tilt",root||document).forEach(el=>{
+    if(el._tilt)return; el._tilt=true;
+    el.addEventListener("pointermove",e=>{
+      const r=el.getBoundingClientRect();
+      const px=(e.clientX-r.left)/r.width-.5, py=(e.clientY-r.top)/r.height-.5;
+      el.style.setProperty("--rx",(-py*9).toFixed(2)+"deg");
+      el.style.setProperty("--ry",(px*11).toFixed(2)+"deg");
+      el.style.setProperty("--mx",((px+.5)*100).toFixed(1)+"%");
+      el.style.setProperty("--my",((py+.5)*100).toFixed(1)+"%");
+    });
+    el.addEventListener("pointerleave",()=>{el.style.setProperty("--rx","0deg");el.style.setProperty("--ry","0deg")});
+  });
+}
 function bindPage(){
-  $$("[data-page]",$("#content")).forEach(b=>b.addEventListener("click",()=>nav(b.dataset.page)));
-  $$("[data-action]",$("#content")).forEach(b=>b.addEventListener("click",()=>{let a=b.dataset.action;if(a==="new-order")newOrder();if(a==="login")authModal("login");if(a==="preview")preview();if(a==="pay-deposit")payDeposit();if(a==="export")exportCSV();if(a==="provider-apply")providerApplicationModal()}));
-  $$("[data-service]",$("#content")).forEach(b=>b.addEventListener("click",()=>newOrder(b.dataset.service)));
-  $$("[data-provider-select]",$("#content")).forEach(b=>b.addEventListener("click",()=>{if(!currentUser){authModal("login");return}openAcademicBuilder("",b.dataset.providerSelect)}));
-  $$("[data-order]",$("#content")).forEach(b=>b.addEventListener("click",()=>orderDetails(b.dataset.order)));
-  $$("[data-rate-order]",$("#content")).forEach(b=>b.addEventListener("click",()=>rateProviderModal(b.dataset.rateOrder)));
-  $$("[data-status-order]",$("#content")).forEach(sel=>sel.addEventListener("change",async()=>{const o=orders.find(x=>x.id===sel.dataset.statusOrder);if(!o)return;const statusMap={review:"review",pending:"awaiting_payment",done:"completed",cancelled:"cancelled"};const result=await apiRequest("/api/orders/"+encodeURIComponent(o.id),{method:"PATCH",body:JSON.stringify({status:statusMap[sel.value]})});if(!result.ok){toast(result.data.error||"تعذر تحديث الحالة");return}await refreshRemoteOrders();toast("تم تحديث حالة الطلب على الخادم")}));
-  $$("[data-payment-order]",$("#content")).forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.paymentId,amount=Number($("#pay-amount-"+id)?.value),method=$("#pay-method-"+id)?.value;const result=await apiRequest("/api/orders/"+encodeURIComponent(b.dataset.paymentOrder)+"/payments",{method:"POST",body:JSON.stringify({amount,method})});if(!result.ok){toast(result.data.error||"تعذر تسجيل الدفع");return}toast("تم تسجيل طلب الدفع للمراجعة");b.disabled=true;b.textContent="تم التسجيل"}));
-  const backupInput=$("#backupFile");
-  $$("[data-action]",$("#content")).filter(b=>b.dataset.action==="backup").forEach(b=>b.addEventListener("click",exportBackup));
-  $$("[data-action]",$("#content")).filter(b=>b.dataset.action==="restore").forEach(b=>b.addEventListener("click",()=>backupInput?.click()));
-  if(backupInput)backupInput.addEventListener("change",importBackup);
-  $$("[data-researcher]",$("#content")).forEach(b=>b.addEventListener("click",()=>{let r=researchers.find(x=>x.name===b.dataset.researcher);openModal(`<h2>${r.name}</h2><p>${r.field}</p><p>⭐ ${r.rating} · ${r.jobs} مشروعاً منجزاً · ملف موثّق تجريبياً</p><p style="font-size:12px;color:#778397;line-height:1.8">يقدم هذا الباحث خدمات الاستشارة والتوجيه ضمن تخصصه. يمكنك إرسال طلب ليتم التواصل معك.</p><button class="btn btn-primary" onclick="closeModal();newOrder()">اطلب استشارة</button>`)}));
+  const c=$("#content");
+  c.addEventListener("click",e=>{
+    const b=e.target.closest("[data-page],[data-action],[data-service],[data-order],[data-researcher]");
+    if(b){
+      if(b.dataset.page)return nav(b.dataset.page);
+      if(b.dataset.action){const a=b.dataset.action;if(a==="new-order")newOrder();if(a==="preview")preview();if(a==="pay-deposit")payDeposit();if(a==="export")exportCSV();return}
+      if(b.dataset.service)return newOrder(b.dataset.service);
+      if(b.dataset.order)return orderDetails(b.dataset.order);
+      if(b.dataset.researcher)return researcherProfile(b.dataset.researcher);
+    }
+    const fl=e.target.closest(".flip");
+    if(fl)fl.classList.toggle("flipped");
+  });
+  c.addEventListener("keydown",e=>{
+    if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("flip")){e.preventDefault();e.target.classList.toggle("flipped")}
+  });
   let ss=$("#serviceSearch");if(ss)ss.oninput=filterServices;
   let sf=$("#serviceFilter");if(sf)sf.onchange=filterServices;
-   let rf=$("#researcherSearch");if(rf)rf.oninput=()=>loadProviders();let af=$("#providerAvailability");if(af)af.onchange=()=>loadProviders();
+  let rf=$("#researcherSearch");if(rf)rf.oninput=()=>{$("#researcherCards").innerHTML=researcherCards(researchers.filter(r=>(r.name+r.field).includes(rf.value)))};
   let of=$("#orderFilter");if(of)of.onchange=()=>{$$("#ordersTable tr").forEach((tr,i)=>tr.style.display=!of.value||orders[i]?.key===of.value?"":"none")};
-  const chatOrder=$("#chatOrder");if(chatOrder){activeOrderCode=chatOrder.value;chatOrder.onchange=()=>{activeOrderCode=chatOrder.value;loadOrderMessages()};if(activeOrderCode)loadOrderMessages()}
-  let cf=$("#chatForm");if(cf)cf.onsubmit=async e=>{e.preventDefault();let inp=$("#chatInput"),body=inp.value.trim();if(!body||!activeOrderCode)return;const result=await apiRequest("/api/orders/"+encodeURIComponent(activeOrderCode)+"/messages",{method:"POST",body:JSON.stringify({body})});if(!result.ok){toast(result.data.error||"تعذر إرسال الرسالة");return}inp.value="";await loadOrderMessages()};
+  let cf=$("#chatForm");if(cf)cf.onsubmit=e=>{e.preventDefault();let inp=$("#chatInput");if(!inp.value.trim())return;messages.push({who:"me",text:inp.value.trim(),time:new Date().toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"})});save();$("#chatMessages").innerHTML=messages.map(m=>`<div class="bubble ${m.who==="me"?"mine":""}">${escapeHtml(m.text)}<small>${m.time}</small></div>`).join("");inp.value="";$("#chatMessages").scrollTop=$("#chatMessages").scrollHeight;toast("تم حفظ الرسالة في المحاكاة المحلية")};
 }
-function filterServices(){let q=$("#serviceSearch").value.toLowerCase(),c=$("#serviceFilter").value;let arr=services.filter(s=>(s.title+s.desc+s.cat).toLowerCase().includes(q)&&(!c||s.cat===c));$("#serviceCards").innerHTML=serviceCards(arr);$$("[data-service]",$("#serviceCards")).forEach(b=>b.onclick=()=>newOrder(b.dataset.service))}
-function payDeposit(){openModal(`<h2>محاكاة دفع العربون</h2><div class="pay-card"><span class="tag">بيئة تجريبية</span><div class="pay-amount">5,400 دج</div><p style="font-size:11px;color:#758196;line-height:1.8">هذه عملية محاكاة فقط. لن يتم خصم أي مبلغ ولن يتم الاتصال ببوابة دفع.</p><label class="field"><span>طريقة الدفع</span><select id="demoPayMethod"><option>الدفع الإلكتروني (محاكاة)</option><option>الدفع اليدوي (إثبات تجريبي)</option></select></label><button class="btn btn-primary" style="margin-top:16px" id="confirmDemoPay">تأكيد المحاكاة</button></div>`);$("#confirmDemoPay").onclick=()=>{closeModal();toast("نجحت المحاكاة فقط — لم يتم دفع أموال حقيقية")}}
-function exportBackup(){
- const payload={app:"Academia Hub",version:1,exportedAt:new Date().toISOString(),orders,messages};
- const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
- const url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download="academia-hub-backup.json";a.click();
- setTimeout(()=>URL.revokeObjectURL(url),1000);
- toast("تم تنزيل النسخة الاحتياطية");
-}
-async function importBackup(event){
- const file=event.target.files?.[0];event.target.value="";
- if(!file)return;
- if(file.size>5*1024*1024){toast("حجم الملف يتجاوز 5 ميغابايت");return}
- try{
-  const data=JSON.parse(await file.text());
-  if(data?.app!=="Academia Hub"||data?.version!==1||!Array.isArray(data.orders)||!Array.isArray(data.messages))throw new Error("invalid");
-  if(data.orders.length>5000||data.messages.length>10000)throw new Error("limit");
-  const validOrders=data.orders.every(o=>o&&typeof o.id==="string"&&typeof o.title==="string"&&typeof o.status==="string");
-  const validMessages=data.messages.every(m=>m&&["me","them"].includes(m.who)&&typeof m.text==="string");
-  if(!validOrders||!validMessages)throw new Error("invalid");
-  if(!confirm("سيتم استبدال الطلبات والمحادثات الحالية بهذه النسخة. هل تريد المتابعة؟"))return;
-  orders=data.orders;messages=data.messages;save();nav("overview");toast("تمت استعادة النسخة الاحتياطية بنجاح");
- }catch(error){toast("تعذر استيراد الملف: النسخة غير صالحة أو تالفة")}
-}
-function exportCSV(){
- const headers=["رقم الطلب","نوع الطلب","العنوان","الخدمة","التخصص","اللغة","المقدم","الميزانية (دج)","الموعد المطلوب","الحالة","تفاصيل النموذج"];
- const rows=[headers,...orders.map(o=>[
-  o.id,o.requestType==="survey"?"استبيان":o.requestType==="academic"?"طلب أكاديمي":"طلب خدمة",
-  o.title,o.service||"",o.specialty||"",o.language||"",o.provider||"",o.amount||0,o.deadline||"",o.status||"",
-  JSON.stringify(o.details||{})
- ])];
- const safeCell=v=>{
-  let value=String(v??"").replace(/[\\r\\n]+/g," ");
-  if(value && "=+-@\\t".includes(value[0]))value="'"+value;
-  return '"'+value.replaceAll('"','""')+'"';
- };
- const csv="\\uFEFF"+rows.map(row=>row.map(safeCell).join(",")).join("\\n");
- const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
- const url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download="academia-hub-orders-with-details.csv";a.click();
- setTimeout(()=>URL.revokeObjectURL(url),1000);
- toast("تم تصدير الطلبات مع تفاصيل النماذج");
-}
-$("#nav").addEventListener("click",e=>{let b=e.target.closest("[data-page]");if(b)nav(b.dataset.page)});
-$("#authButton").onclick=()=>currentUser?logout():authModal("login");
-$("#modalClose").onclick=closeModal;$("#modalBackdrop").onclick=e=>{if(e.target.id==="modalBackdrop")closeModal()};$("#mobileMenu").onclick=()=>setSidebarOpen(!$("#sidebar").classList.contains("open"));$("#sidebarClose").onclick=()=>setSidebarOpen(false);$("#sidebarOverlay").onclick=()=>setSidebarOpen(false);$("#sidebarBack").onclick=goBack;document.addEventListener("keydown",e=>{if(e.key==="Escape")setSidebarOpen(false)});$("#notifyBtn").onclick=openNotifications;$("#langBtn").onclick=()=>toast("واجهة المنصة الحالية باللغة العربية؛ الترجمة الفرنسية والإنجليزية لم تُفعّل بعد");
-function openAcademicBuilder(serviceType='',providerId=''){
- const s=services.find(x=>x.type===serviceType);
- const markup=`<div class='form-kicker'><span class='eyebrow'>ACADEMIC REQUEST BUILDER</span><span class='tag'>نموذج طلب تفاعلي</span></div><h2>تفاصيل البحث والخدمة الأكاديمية</h2><form id='academicBuilder' class='form-grid'>
- <div class='field full'><label>عنوان البحث</label><input name='title' required maxlength='180' placeholder='عنوان البحث أو المذكرة'></div>
- <div class='field'><label>نوع الخدمة</label><select name='service'><option>استشارة منهجية</option><option>تحليل البيانات</option><option>تدقيق لغوي</option><option>تنسيق البحث</option><option>ترجمة أكاديمية</option></select></div>
- <div class='field'><label>التخصص</label><select name='specialty'><option>علوم الإعلام والاتصال</option><option>العلوم الإنسانية والاجتماعية</option><option>الاقتصاد والتسيير</option><option>الحقوق</option><option>العلوم والتكنولوجيا</option><option>اللغات والترجمة</option></select></div>
- <div class='field'><label>المستوى</label><select name='degree'><option>ليسانس</option><option selected>ماستر</option><option>دكتوراه</option><option>مقال علمي</option></select></div>
- <div class='field'><label>المنهج</label><select name='method'><option>الوصفي</option><option>التحليلي</option><option>التجريبي</option><option>دراسة الحالة</option><option>المختلط</option><option>غير محدد وأحتاج توجيهاً</option></select></div>
- <div class='field'><label>طبيعة البحث</label><select name='structure' id='builderStructure'><option value='theoretical'>إطار نظري</option><option value='applied'>إطار تطبيقي / ميداني</option><option value='mixed' selected>إطار نظري وتطبيقي</option></select></div>
- <div class='field'><label>لغة البحث</label><select name='language'><option>العربية</option><option>الفرنسية</option><option>الإنجليزية</option></select></div>
- <div class='field'><label>نوع الخط</label><select name='fontFamily'><option>Traditional Arabic</option><option>Simplified Arabic</option><option>Arial</option><option>Times New Roman</option><option>Calibri</option><option>حسب دليل الجامعة</option></select></div>
- <div class='field'><label>حجم الخط</label><select name='fontSize'><option>14</option><option selected>16</option><option>18</option><option>12</option><option>حسب دليل الجامعة</option></select></div>
- <div class='field'><label>عدد الصفحات المقترح</label><input name='pageCount' type='number' min='1' max='2000' placeholder='مثال: 80'></div>
- <div class='field'><label>عدد الفصول المقترح</label><input name='chapterCount' type='number' min='1' max='20' value='3'></div>
- <div class='field full'><div class='subsection-title'><b>بياناتك الجامعية</b><small>تُستخدم لتخصيص الخدمة وفق مؤسستك</small></div></div>
- <div class='field'><label>الجامعة</label><input name='university' required placeholder='اسم الجامعة'></div><div class='field'><label>الكلية أو المعهد</label><input name='faculty' placeholder='الكلية أو المعهد'></div>
- <div class='field'><label>القسم</label><input name='department' placeholder='القسم العلمي'></div><div class='field'><label>التخصص الدقيق</label><input name='studentSpecialty' placeholder='التخصص'></div>
- <div class='field full'><div class='subsection-title'><b>المشرف الأكاديمي</b><small>بيانات مرجعية وتوجيهات الطالب وليست موافقة رسمية</small></div></div>
- <div class='field'><label>اسم المشرف</label><input name='supervisorName' placeholder='الاسم واللقب'></div><div class='field'><label>الرتبة العلمية</label><input name='supervisorRank' placeholder='أستاذ، أستاذ محاضر...'></div>
- <div class='field full'><label>ملاحظات وتوجيهات المشرف</label><textarea name='supervisorNotes' placeholder='ملاحظات حول الخطة والمنهجية والتعديلات المطلوبة...'></textarea></div>
- <div class='field'><label>أولوية الطلب</label><select name='urgency'><option value='normal'>عادي</option><option value='urgent'>مستعجل</option></select></div>
- <div class='field'><label>اختيار مقدم خدمة (اختياري)</label><select name='providerId' id='academicProviderSelect'><option value=''>اترك المنصة تقترح أو تعيّن لاحقاً</option></select></div>
- <div class='field full builder-panel' id='builderTheory'><div class='subsection-title'><b>الإطار النظري</b><small>المقدمة، الفصول، الإشكالية والتساؤلات</small></div><div class='form-grid'><div class='field full'><label>مقدمة الإطار النظري</label><textarea name='theoryIntro' placeholder='المفاهيم الأساسية، خلفية الموضوع، حدود الإطار النظري...'></textarea></div><div class='field'><label>عدد الفصول النظرية</label><input name='theoryChapters' type='number' min='1' max='10' value='2'></div><div class='field'><label>خطة الفصول والمباحث</label><textarea name='theoryPlan' placeholder='الفصل الأول: ...&#10;المبحث الأول: ...&#10;المبحث الثاني: ...'></textarea></div><div class='field full'><label>الإشكالية الرئيسية</label><textarea name='problem' placeholder='اكتب الإشكالية أو الفكرة الأولية لصياغتها...'></textarea></div><div class='field full'><label>التساؤلات الفرعية / الفرضيات</label><textarea name='questions' placeholder='1. ...&#10;2. ...&#10;3. ...'></textarea></div></div></div>
- <div class='field full builder-panel' id='builderApplied'><div class='subsection-title'><b>الإطار التطبيقي / الميداني</b><small>مجتمع الدراسة، العينة، الأداة، التحليل والنتائج</small></div><div class='form-grid'><div class='field'><label>مكان الدراسة</label><input name='fieldSite' placeholder='المؤسسة / الولاية / الميدان'></div><div class='field'><label>مجتمع الدراسة</label><input name='population' placeholder='الفئة المستهدفة'></div><div class='field'><label>حجم العينة</label><input name='sampleSize' type='number' min='1' placeholder='عدد الأفراد'></div><div class='field'><label>نوع العينة</label><select name='sampleType'><option>عشوائية</option><option>قصدية</option><option>طبقية</option><option>متاحة</option><option>كرة الثلج</option><option>غير محددة</option></select></div><div class='field'><label>أداة جمع البيانات</label><select name='instrument'><option>استبيان</option><option>مقابلة</option><option>ملاحظة</option><option>تحليل مضمون</option><option>أكثر من أداة</option></select></div><div class='field'><label>أداة التحليل</label><select name='analysisTool'><option>SPSS</option><option>Excel</option><option>تحليل موضوعاتي / نوعي</option><option>غير محدد</option></select></div><div class='field full'><label>خطة الإطار التطبيقي</label><textarea name='appliedPlan' placeholder='الفصل التطبيقي: الإجراءات المنهجية، عرض وتحليل النتائج، مناقشة النتائج...'></textarea></div></div></div>
- <div class='field'><label>الميزانية التقديرية (دج)</label><input name='budget' type='number' min='1' max='100000000'></div><div class='field'><label>الموعد المطلوب</label><input name='deadline' type='date'></div>
- <div class='field full'><label>ملاحظات إضافية</label><textarea name='brief' placeholder='دليل الجامعة، شروط الأستاذ، ما أنجزته وما تحتاج المساعدة فيه...'></textarea></div><div class='field full'><label class='integrity-check'><input name='integrity' type='checkbox' required> ألتزم بالنزاهة العلمية وحقوق الملكية.</label></div><div class='field full'><button class='btn btn-primary' type='submit'>إرسال الطلب للمراجعة ←</button></div></form>`;
- openModal(markup);const form=$('#academicBuilder'),structure=$('#builderStructure');
- if(s){const select=form.querySelector('[name=service]');select.value=s.title.includes('SPSS')?'تحليل البيانات':s.title.includes('تدقيق')?'تدقيق لغوي':s.title.includes('تنسيق')?'تنسيق البحث':s.title.includes('ترجمة')?'ترجمة أكاديمية':'استشارة منهجية'}
- const toggle=()=>{const v=structure.value;$('#builderTheory').style.display=v==='applied'?'none':'block';$('#builderApplied').style.display=v==='theoretical'?'none':'block'};structure.onchange=toggle;toggle();
- loadProviderOptions(form.querySelector('[name=providerId]'),providerId);
- form.onsubmit=async e=>{e.preventDefault();const fd=new FormData(form),data=Object.fromEntries(fd.entries());if(!String(data.title||'').trim()){toast('أدخل عنوان البحث');return}const details={...data};delete details.integrity;await submitRequest({title:data.title,serviceType:data.service,specialty:data.specialty,methodology:data.method,language:data.language,brief:data.brief||data.problem||'طلب دعم أكاديمي وفق التفاصيل المرفقة.',budget:Number(data.budget)||null,deadline:data.deadline||null,urgency:data.urgency,providerId:data.providerId,details})};
-}
-function openSurveyBuilder(){
- const markup=`<div class='form-kicker'><span class='eyebrow'>SURVEY DESIGN STUDIO</span><span class='tag'>أداة بحثية</span></div><h2>إعداد استمارة الاستبيان</h2><form id='surveyBuilder' class='form-grid'><div class='field full'><label>عنوان الدراسة</label><input name='title' required placeholder='عنوان البحث أو الدراسة'></div><div class='field'><label>التخصص</label><input name='specialty' placeholder='مثال: علوم الإعلام والاتصال'></div><div class='field'><label>لغة الاستمارة</label><select name='language'><option>العربية</option><option>الفرنسية</option><option>الإنجليزية</option><option>عربية وفرنسية</option></select></div><div class='field full'><label>الإشكالية وأهداف الدراسة</label><textarea name='problem' required placeholder='اشرح المشكلة البحثية والأهداف التي تريد قياسها...'></textarea></div><div class='field'><label>المجتمع المستهدف</label><input name='audience' required placeholder='مثال: طلبة الجامعة'></div><div class='field'><label>حجم العينة المقترح</label><input name='sampleSize' type='number' min='1' placeholder='مثال: 120'></div><div class='field'><label>عدد المحاور</label><input name='axes' type='number' min='1' max='20' value='3'></div><div class='field'><label>عدد الأسئلة المقترح</label><input name='questionCount' type='number' min='1' max='300' value='25'></div><div class='field full'><label>أنواع الأسئلة</label><div class='choice-pills'><label><input type='checkbox' name='questionTypes' value='مغلقة' checked> مغلقة</label><label><input type='checkbox' name='questionTypes' value='مفتوحة'> مفتوحة</label><label><input type='checkbox' name='questionTypes' value='اختيار متعدد'> اختيار متعدد</label><label><input type='checkbox' name='questionTypes' value='مقياس ليكرت'> مقياس ليكرت</label><label><input type='checkbox' name='questionTypes' value='ترتيب'> ترتيب</label></div></div><div class='field full'><label>المحاور المقترحة</label><textarea name='axesDetail' placeholder='المحور الأول: البيانات العامة...&#10;المحور الثاني: ...&#10;المحور الثالث: ...'></textarea></div><div class='field'><label>صيغة التسليم</label><select name='format'><option>Word قابل للتعديل</option><option>PDF للطباعة</option><option>نموذج إلكتروني</option><option>Word وPDF</option></select></div><div class='field'><label>نوع المراجعة</label><select name='review'><option>مراجعة لغوية ومنهجية</option><option>صياغة فقط</option><option>صياغة وتحكيم أولي</option></select></div><div class='field full'><label>ملاحظات إضافية</label><textarea name='brief' placeholder='أي توجيهات من المشرف أو المؤسسة...'></textarea></div><div class='field full'><label class='integrity-check'><input name='integrity' type='checkbox' required> ألتزم بالنزاهة العلمية وحقوق الملكية.</label></div><div class='field full'><button class='btn btn-primary' type='submit'>إنشاء طلب الاستبيان ←</button></div></form>`;
- openModal(markup);const form=$('#surveyBuilder');form.onsubmit=async e=>{e.preventDefault();const fd=new FormData(form),data=Object.fromEntries(fd.entries());data.questionTypes=fd.getAll('questionTypes');delete data.integrity;await submitRequest({title:data.title,serviceType:'إعداد استمارات الاستبيان',specialty:data.specialty,language:data.language,brief:data.problem||data.brief||'طلب إعداد استبيان وفق التفاصيل المرفقة.',budget:null,deadline:null,details:data})};
-}
-async function loadAdminUsers(){
- const target=$("#adminUsersList");if(!target)return;
- const result=await apiRequest("/api/admin/users");if(!result.ok){target.textContent=result.data.error||"تعذر تحميل الحسابات";return}
- const users=result.data.users||[];
- target.innerHTML="<div class=\"table-wrap\"><table class=\"data-table\"><thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الحالة</th><th>حفظ</th></tr></thead><tbody>"+users.map(u=>"<tr><td>"+escapeHtml(u.display_name)+"</td><td>"+escapeHtml(u.email)+"</td><td><select class=\"filter\" data-user-role=\""+escapeHtml(u.id)+"\"><option value=\"student\" "+(u.role==="student"?"selected":"")+">طالب</option><option value=\"researcher\" "+(u.role==="researcher"?"selected":"")+">باحث</option><option value=\"staff\" "+(u.role==="staff"?"selected":"")+">فريق</option><option value=\"admin\" "+(u.role==="admin"?"selected":"")+">مدير</option></select></td><td><select class=\"filter\" data-user-status=\""+escapeHtml(u.id)+"\"><option value=\"active\" "+(u.account_status==="active"?"selected":"")+">نشط</option><option value=\"pending\" "+(u.account_status==="pending"?"selected":"")+">معلّق</option><option value=\"suspended\" "+(u.account_status==="suspended"?"selected":"")+">موقوف</option></select></td><td><button class=\"btn btn-outline btn-small\" data-save-user=\""+escapeHtml(u.id)+"\">حفظ</button></td></tr>").join("")+"</tbody></table></div>";
- $$("[data-save-user]",target).forEach(button=>button.onclick=async()=>{const id=button.dataset.saveUser;const roleValue=$("[data-user-role=\""+id+"\"]",target).value;const statusValue=$("[data-user-status=\""+id+"\"]",target).value;const saved=await apiRequest("/api/admin/users",{method:"PATCH",body:JSON.stringify({userId:id,role:roleValue,accountStatus:statusValue})});if(!saved.ok){toast(saved.data.error||"تعذر تحديث الحساب");return}toast("تم تحديث الحساب");loadAdminUsers()});
-}
-async function loadAdminProviders(){
- const target=$("#adminProvidersList");if(!target)return;
- const result=await apiRequest("/api/admin/providers");
- if(!result.ok){target.innerHTML="<div class='empty'>"+escapeHtml(result.data.error||"تعذر تحميل الطلبات")+"</div>";return}
- const providers=result.data.providers||[];
- target.innerHTML=providers.length?"<div class='table-wrap'><table class='data-table'><thead><tr><th>مقدم الخدمة</th><th>الصفة</th><th>المهارات</th><th>الحالة</th><th>المراجعة</th></tr></thead><tbody>"+providers.map(p=>"<tr><td><b>"+escapeHtml(p.display_name)+"</b><br><small>"+escapeHtml(p.email)+"</small><br>"+escapeHtml(p.headline)+"</td><td>"+escapeHtml(p.provider_type)+"</td><td>"+(p.skills||[]).map(escapeHtml).join("، ")+"</td><td>"+escapeHtml(p.verification_status)+"</td><td><select class='filter' data-provider-status='"+escapeHtml(p.id)+"'><option value='pending' "+(p.verification_status==="pending"?"selected":"")+">قيد المراجعة</option><option value='approved' "+(p.verification_status==="approved"?"selected":"")+">اعتماد</option><option value='rejected' "+(p.verification_status==="rejected"?"selected":"")+">رفض</option></select><button class='btn btn-outline btn-small' data-save-provider='"+escapeHtml(p.id)+"'>حفظ</button></td></tr>").join("")+"</tbody></table></div>":"<div class='empty'>لا توجد طلبات انضمام حالياً.</div>";
- $$("[data-save-provider]",target).forEach(b=>b.onclick=async()=>{const id=b.dataset.saveProvider,status=$("[data-provider-status='"+id+"']",target).value;const saved=await apiRequest("/api/admin/providers",{method:"PATCH",body:JSON.stringify({userId:id,verificationStatus:status})});if(!saved.ok){toast(saved.data.error||"تعذر تحديث الملف");return}toast("تم تحديث طلب مقدم الخدمة");loadAdminProviders()});
-}
-async function loadAdminAuditLogs(){
- const target=$("#adminAuditLogs");if(!target)return;
- const result=await apiRequest("/api/admin/audit-logs?limit=50");
- if(!result.ok){target.innerHTML="<div class='empty'>"+escapeHtml(result.data.error||"تعذر تحميل السجل")+"</div>";return}
- const logs=result.data.logs||[];
- target.innerHTML=logs.length?"<div class='table-wrap'><table class='data-table'><thead><tr><th>العملية</th><th>المنفذ</th><th>العنصر</th><th>التاريخ</th></tr></thead><tbody>"+logs.map(x=>"<tr><td><b>"+escapeHtml(x.action)+"</b></td><td>"+escapeHtml(x.actor_name||"حساب محذوف")+"<br><small>"+escapeHtml(x.actor_email||"")+"</small></td><td>"+escapeHtml(x.entity_type||"")+" · "+escapeHtml(x.entity_id||"—")+"</td><td>"+escapeHtml(x.created_at||"")+"</td></tr>").join("")+"</tbody></table></div>":"<div class='empty'>لا توجد عمليات مسجلة بعد.</div>";
-}
-async function loadProviders(){
- const target=$("#researcherCards");if(!target)return;
- const query=new URLSearchParams();const skill=$("#researcherSearch")?.value.trim();const availability=$("#providerAvailability")?.value;
- if(skill)query.set("skill",skill);if(availability)query.set("availability",availability);
- const result=await apiRequest("/api/providers"+(query.size?"?"+query.toString():""));
- if(!result.ok){target.innerHTML="<div class='empty'>"+escapeHtml(result.data.error||"تعذر تحميل مقدمي الخدمات")+"</div>";return}
- target.innerHTML=researcherCards(result.data.providers||[]);
-}
-async function loadProviderOptions(select,selected=""){
- if(!select)return;const result=await apiRequest("/api/providers");if(!result.ok)return;
- const providers=result.data.providers||[];
- select.innerHTML="<option value=''>اترك المنصة تقترح أو تعيّن لاحقاً</option>"+providers.filter(p=>p.availability==="available").map(p=>"<option value='"+escapeHtml(p.id)+"'>"+escapeHtml(p.displayName)+" · "+Number(p.rating||0).toFixed(1)+" ★ · "+escapeHtml(p.headline)+"</option>").join("");
- if(selected&&providers.some(p=>p.id===selected&&p.availability==="available"))select.value=selected;
-}
-function providerApplicationModal(){
- if(!currentUser){authModal("login");toast("سجّل الدخول أولاً");return}
- openModal("<h2>طلب الانضمام كمقدم خدمة</h2><p style='font-size:11px;color:#778397;line-height:1.8'>لا يشترط أن تكون أستاذاً أو خريجاً؛ المهم إثبات إتقانك للخدمات التي تعرضها. سيبقى ملفك غير ظاهر حتى تراجعه الإدارة.</p><form id='providerApplyForm' class='form-grid'><div class='field full'><label>عنوان مهني مختصر</label><input name='headline' required minlength='5' maxlength='100' placeholder='مثال: تفريغ الكتابة اليدوية وتنسيق البحوث'></div><div class='field'><label>صفتك</label><select name='providerType'><option value='student'>طالب</option><option value='graduate'>متخرج</option><option value='freelancer'>فريلانسر</option><option value='other'>أخرى</option></select></div><div class='field'><label>المهارات (افصل بينها بفواصل)</label><input name='skills' required placeholder='Word، تفريغ، تنسيق'></div><div class='field full'><label>نبذة وخبرتك ونماذج ما تتقنه</label><textarea name='bio' required minlength='30' maxlength='1200' placeholder='اشرح خبرتك وكيف تثبت إتقانك للخدمة...'></textarea></div><div class='field full'><button class='btn btn-primary'>إرسال طلب الاعتماد</button></div></form>");
- $("#providerApplyForm").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget).entries());d.skills=String(d.skills||"").split(/[،,]/).map(x=>x.trim()).filter(Boolean);const result=await apiRequest("/api/providers/apply",{method:"POST",body:JSON.stringify(d)});if(!result.ok){toast(result.data.error||"تعذر إرسال الطلب");return}closeModal();toast("تم إرسال ملفك للمراجعة");};
-}
-function providerPage(){if(!currentUser||currentUser.role!=="researcher")return sectionHead("حساب مقدم الخدمة","هذه المساحة تظهر بعد اعتماد طلب الانضمام من الإدارة.")+"<div class='panel'><button class='btn btn-primary' data-action='provider-apply'>قدّم طلب الانضمام كمقدم خدمة</button></div>";return sectionHead("حساب مقدم الخدمة","حدّث حالة توفرك والحد الأقصى للطلبات التي يمكنك تنفيذها بالتوازي.")+"<div class='panel' id='providerProfilePanel'><div class='empty'>جارٍ تحميل ملفك...</div></div><div class='panel' style='margin-top:18px' id='providerEarningsPanel'><div class='empty'>جارٍ تحميل مستحقاتك...</div></div>";}
-async function loadProviderProfile(){
- const target=$("#providerProfilePanel");if(!target)return;
- const result=await apiRequest("/api/providers/me");if(!result.ok){target.innerHTML="<div class='empty'>"+escapeHtml(result.data.error||"تعذر تحميل الملف")+"</div>";return}
- const p=result.data.profile;if(!p){target.innerHTML="<div class='empty'>لا يوجد ملف مقدم خدمة. أرسل طلب الانضمام من سوق الخدمات.</div>";return}
- if(p.verification_status!=="approved"){target.innerHTML="<div class='empty'>ملفك "+(p.verification_status==="pending"?"قيد مراجعة الإدارة":"مرفوض حالياً")+". لا يمكنك استقبال طلبات حتى الاعتماد.</div>";return}
- target.innerHTML="<form id='providerAvailabilityForm' class='form-grid'><div class='field'><label>حالة التوفر</label><select name='availability'><option value='available' "+(p.availability==="available"?"selected":"")+">متاح لاستقبال الطلبات</option><option value='busy' "+(p.availability==="busy"?"selected":"")+">مشغول حالياً</option><option value='offline' "+(p.availability==="offline"?"selected":"")+">غير متصل</option></select></div><div class='field'><label>أقصى عدد طلبات نشطة</label><input name='maxActiveOrders' type='number' min='1' max='10' value='"+p.max_active_orders+"'></div><div class='field full'><b>"+escapeHtml(p.headline)+"</b><p>"+escapeHtml(p.bio)+"</p><small>المهارات: "+(p.skills||[]).map(escapeHtml).join(" · ")+"</small></div><div class='field full'><button class='btn btn-primary'>حفظ حالة التوفر</button></div></form>";
- $("#providerAvailabilityForm").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget).entries());d.maxActiveOrders=Number(d.maxActiveOrders);const saved=await apiRequest("/api/providers/me",{method:"PATCH",body:JSON.stringify(d)});if(!saved.ok){toast(saved.data.error||"تعذر الحفظ");return}toast("تم تحديث حالة التوفر");loadProviderProfile()};
-}
-function studentProfilePage(){return sectionHead("ملفي الجامعي","احفظ بيانات الجامعة والكلية والقسم لتسهيل إنشاء الطلبات الأكاديمية.")+"<div class='panel'><form id='studentProfileForm' class='form-grid'><div class='field'><label>الجامعة</label><input name='university' required></div><div class='field'><label>الكلية أو المعهد</label><input name='faculty'></div><div class='field'><label>القسم</label><input name='department'></div><div class='field'><label>التخصص</label><input name='specialty'></div><div class='field'><label>المستوى</label><select name='degreeLevel'><option value=''>اختر المستوى</option><option>ليسانس</option><option>ماستر</option><option>دكتوراه</option></select></div><div class='field full'><button class='btn btn-primary'>حفظ الملف الجامعي</button></div></form></div>";}
-async function loadStudentProfile(){const form=$("#studentProfileForm");if(!form)return;const r=await apiRequest("/api/profile/student");if(!r.ok){toast(r.data.error||"تعذر تحميل الملف الجامعي");return}for(const [k,v] of Object.entries(r.data.profile||{})){if(form.elements[k])form.elements[k].value=v||""}form.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form).entries());const saved=await apiRequest("/api/profile/student",{method:"PUT",body:JSON.stringify(d)});if(!saved.ok){toast(saved.data.error||"تعذر حفظ الملف");return}toast("تم حفظ بياناتك الجامعية")};}
-async function loadAdminAnalytics(){
- const target=$("#adminAnalyticsPanel");if(!target||currentUser?.role!=="admin")return;
- const r=await apiRequest("/api/admin/analytics");
- if(!r.ok){target.innerHTML="<div class='empty'>"+escapeHtml(r.data.error||"تعذر تحميل الإحصائيات")+"</div>";return}
- const d=r.data||{},o=d.orders||{},u=d.users||{},p=d.payments||{},v=d.providers||{};
- target.innerHTML="<div class='stats'><div class='stat'><small>إجمالي الأعمال والطلبات</small><strong>"+(o.total||0)+"</strong></div><div class='stat'><small>الأعمال المكتملة</small><strong>"+(o.completed||0)+"</strong></div><div class='stat'><small>قيد التنفيذ والمراجعة</small><strong>"+(o.active||0)+"</strong></div><div class='stat'><small>طلبات جديدة</small><strong>"+(o.new||0)+"</strong></div><div class='stat'><small>إجمالي المستخدمين</small><strong>"+(u.total||0)+"</strong></div><div class='stat'><small>الطلاب</small><strong>"+(u.students||0)+"</strong></div><div class='stat'><small>مقدمو الخدمات المعتمدون</small><strong>"+(v.approved||0)+"</strong></div><div class='stat'><small>متوسط التقييم</small><strong>"+Number(v.averageRating||0).toFixed(1)+" / 5</strong></div><div class='stat'><small>المدفوعات المؤكدة</small><strong>"+money(p.confirmedAmount||0)+"</strong></div><div class='stat'><small>مدفوعات بانتظار التأكيد</small><strong>"+(p.pendingCount||0)+"</strong></div></div><p class='muted-note'>هذه لوحة إدارية خاصة. لا تُرسل هذه الإحصائيات إلى حسابات الطلاب أو مقدمي الخدمات أو الزوار.</p>";
-}
-async function loadAdminCommission(){
- const form=$("#adminCommissionForm");if(!form)return;
- const r=await apiRequest("/api/admin/commission");if(!r.ok){toast(r.data.error||"تعذر تحميل نسبة العمولة");return}
- form.elements.commissionPercent.value=r.data.commissionPercent;
- form.onsubmit=async e=>{e.preventDefault();const rate=Number(form.elements.commissionPercent.value);const saved=await apiRequest("/api/admin/commission",{method:"PATCH",body:JSON.stringify({commissionPercent:rate})});if(!saved.ok){toast(saved.data.error||"تعذر حفظ العمولة");return}toast("تم حفظ نسبة العمولة");loadAdminEarnings()};
-}
-async function loadAdminEarnings(){
- const target=$("#adminEarningsList");if(!target)return;
- const r=await apiRequest("/api/admin/earnings");if(!r.ok){target.innerHTML="<div class='empty'>"+escapeHtml(r.data.error||"تعذر تحميل المستحقات")+"</div>";return}
- const t=r.data.totals||{},rows=r.data.earnings||[];
- target.innerHTML="<div class='stats'><div class='stat'><small>إجمالي المقبوضات المؤكدة</small><strong>"+money(t.gross_total||0)+"</strong></div><div class='stat'><small>حصة المنصة</small><strong>"+money(t.platform_revenue||0)+"</strong></div><div class='stat'><small>مستحقات قابلة للتسوية</small><strong>"+money(t.payable_total||0)+"</strong></div><div class='stat'><small>تمت تسويتها</small><strong>"+money(t.paid_total||0)+"</strong></div></div>"+(rows.length?"<div class='table-wrap'><table class='data-table'><thead><tr><th>مقدم الخدمة</th><th>الطلب</th><th>المبلغ</th><th>عمولة المنصة</th><th>صافي المستحق</th><th>الحالة</th><th>التسوية</th></tr></thead><tbody>"+rows.map(e=>"<tr><td>"+escapeHtml(e.provider_name)+"</td><td>"+escapeHtml(e.public_code)+"</td><td>"+money(e.gross_amount)+"</td><td>"+money(e.commission_amount)+" ("+e.commission_percent+"%)</td><td>"+money(e.provider_net_amount)+"</td><td>"+escapeHtml(e.status)+"</td><td>"+(e.status==="available"?"<button class='btn btn-outline btn-small' data-settle-earning='"+escapeHtml(e.id)+"'>تسجيل التسوية</button>":escapeHtml(e.payout_reference||"—"))+"</td></tr>").join("")+"</tbody></table></div>":"<div class='empty'>لا توجد مستحقات مسجلة بعد. تُنشأ بعد تأكيد الدفع وتعيين مقدم الخدمة.</div>");
- $$("[data-settle-earning]",target).forEach(b=>b.onclick=async()=>{const ref=prompt("أدخل مرجع التحويل أو رقم الإيصال (اختياري):")||"";const saved=await apiRequest("/api/admin/earnings",{method:"PATCH",body:JSON.stringify({earningId:b.dataset.settleEarning,payoutReference:ref})});if(!saved.ok){toast(saved.data.error||"تعذر تسجيل التسوية");return}toast("تم تسجيل التسوية يدوياً");loadAdminEarnings()});
-}
-async function loadProviderEarnings(){
- const target=$("#providerEarningsPanel");if(!target)return;
- const r=await apiRequest("/api/providers/earnings");if(!r.ok){target.innerHTML="<div class='empty'>"+escapeHtml(r.data.error||"تعذر تحميل المستحقات")+"</div>";return}
- const t=r.data.totals||{};
- target.innerHTML="<div class='panel-title'><b>مستحقاتي</b><small>حسابات مبنية على الدفعات التي أكدت الإدارة استلامها</small></div><div class='stats'><div class='stat'><small>إجمالي قيمة الدفعات</small><strong>"+money(t.gross_total||0)+"</strong></div><div class='stat'><small>عمولة المنصة</small><strong>"+money(t.commission_total||0)+"</strong></div><div class='stat'><small>صافي مستحقاتي</small><strong>"+money(t.net_total||0)+"</strong></div><div class='stat'><small>الرصيد غير المسوّى</small><strong>"+money(t.available_balance||0)+"</strong></div></div><p class='muted-note'>التسوية حالياً يدوية خارج المنصة، ويظهر الرصيد كمدفوع بعد تسجيل الإدارة لمرجع التحويل.</p>";
-}
-async function apiRequest(url,options={}){const response=await fetch(url,{credentials:"same-origin",...options,headers:{"content-type":"application/json",...(options.headers||{})}});let data={};try{data=await response.json()}catch{}return {ok:response.ok,status:response.status,data}}
-async function openNotifications(){
- if(!currentUser){authModal('login');return;}
- const result=await apiRequest('/api/notifications');
- if(!result.ok){toast(result.data.error||'تعذر تحميل الإشعارات');return;}
- const rows=result.data.notifications||[];
- const content=rows.length?rows.map(n=>'<div class="order-row"><div class="order-info"><b>'+escapeHtml(n.title||'إشعار جديد')+'</b><small>'+escapeHtml(n.body||'')+' · '+escapeHtml(n.created_at||'')+'</small></div>'+(n.read_at?'<span class="status">مقروء</span>':'<button class="btn btn-outline btn-small" data-read-notification="'+escapeHtml(n.id)+'">تحديد كمقروء</button>')+'</div>').join(''):'<div class="empty">لا توجد إشعارات حتى الآن.</div>';
- openModal('<h2>الإشعارات</h2><p class="muted-note">إشعارات مرتبطة بطلباتك وحسابك.</p>'+content);
- $$('#modalBody [data-read-notification]').forEach(button=>button.onclick=async()=>{const saved=await apiRequest('/api/notifications/'+encodeURIComponent(button.dataset.readNotification),{method:'PATCH',body:'{}'});if(!saved.ok){toast(saved.data.error||'تعذر تحديث الإشعار');return;}openNotifications();});
-}
-function authModal(mode){
- const register=mode==="register";
- openModal("<h2>"+(register?"إنشاء حساب طالب":"تسجيل الدخول")+"</h2><form id=\"authForm\" class=\"form-grid\">"+(register?"<div class=\"field full\"><label>الاسم الكامل</label><input name=\"displayName\" minlength=\"2\" maxlength=\"80\" required></div>":"")+"<div class=\"field full\"><label>البريد الإلكتروني</label><input name=\"email\" type=\"email\" maxlength=\"254\" required></div><div class=\"field full\"><label>كلمة المرور</label><input name=\"password\" type=\"password\" minlength=\""+(register?12:1)+"\" maxlength=\"128\" required></div><div class=\"field full\"><button class=\"btn btn-primary\" type=\"submit\">"+(register?"إنشاء الحساب":"تسجيل الدخول")+"</button></div></form><p style=\"font-size:12px;margin-top:14px\">"+(register?"لديك حساب؟":"ليس لديك حساب؟")+" <button class=\"text-link\" id=\"switchAuth\">"+(register?"تسجيل الدخول":"إنشاء حساب طالب")+"</button></p><p style=\"font-size:10px;color:#8a94a6\">الجلسة محمية بملف ارتباط آمن. استخدم كلمة مرور فريدة.</p>");
- $("#switchAuth").onclick=()=>authModal(register?"login":"register");
- $("#authForm").onsubmit=async e=>{e.preventDefault();const payload=Object.fromEntries(new FormData(e.currentTarget).entries());const result=await apiRequest(register?"/api/auth/register":"/api/auth/login",{method:"POST",body:JSON.stringify(payload)});if(!result.ok){toast(result.data.error||"تعذر إكمال العملية");return}currentUser=result.data.user;closeModal();applyAuthUI();await refreshRemoteOrders();nav("overview");toast(register?"تم إنشاء الحساب":"تم تسجيل الدخول")};
-}
- function applyAuthUI(){const b=$('#authButton');if(b)b.textContent=currentUser?'تسجيل الخروج':'تسجيل الدخول';$('#userName').textContent=currentUser?.displayName||'زائر';$('#userRole').textContent=currentUser?({student:'طالب',researcher:'مقدم خدمة',staff:'فريق المنصة',admin:'مدير النظام'}[currentUser.role]||'مستخدم'):'زائر';role=currentUser?.role||'student';document.body.className='role-'+role;$('.staff-only')&&$$('.staff-only').forEach(x=>x.style.display=currentUser&&['admin','staff'].includes(role)?'':'none');$$('.admin-only').forEach(x=>x.style.display=currentUser&&role==='admin'?'':'none');$$('.provider-only').forEach(x=>x.style.display=currentUser&&role==='researcher'?'':'none');$$('.private-only').forEach(x=>x.style.display=currentUser?'':'none');}
- async function refreshRemoteOrders(){if(!currentUser){orders=[];render();return}const result=await apiRequest("/api/orders");if(!result.ok){toast(result.data.error||"تعذر تحميل الطلبات");return}orders=(result.data.orders||[]).map(o=>({id:o.public_code,publicCode:o.public_code,serverId:o.id,researcherId:o.researcher_id,title:o.title,service:o.service_type,specialty:o.specialty,method:o.methodology,language:o.language,brief:o.brief,urgency:o.urgency||"normal",amount:o.budget_amount||0,budget:o.budget_amount||0,deadline:o.requested_deadline||"",provider:o.researcher_name||"بانتظار تعيين مقدم خدمة",status:({submitted:"قيد المراجعة",awaiting_payment:"بانتظار الدفع",assigned:"تم الإسناد",in_progress:"قيد الإنجاز",review:"قيد المراجعة",completed:"مكتمل",cancelled:"ملغى",rejected:"مرفوض"}[o.status]||o.status),key:({submitted:"review",awaiting_payment:"pending",assigned:"review",in_progress:"review",review:"review",completed:"done",cancelled:"cancelled",rejected:"cancelled"}[o.status]||"review"),requestType:"server",details:(()=>{try{return JSON.parse(o.details_json||"{}")}catch{return {}}})()}));save();if(["orders","overview","manage","admin"].includes(page))render()}
-async function submitRequest(payload){if(!currentUser){authModal("login");return}const result=await apiRequest("/api/orders",{method:"POST",body:JSON.stringify(payload)});if(!result.ok){toast(result.data.error||"تعذر حفظ الطلب");return}closeModal();await refreshRemoteOrders();nav("orders");toast("تم حفظ الطلب في قاعدة البيانات")}
-async function loadOrderMessages(){
- const target=$("#chatMessages");if(!target||!activeOrderCode)return;
- const result=await apiRequest("/api/orders/"+encodeURIComponent(activeOrderCode)+"/messages");
- if(!result.ok){target.innerHTML="<div class=\"empty\">تعذر تحميل الرسائل أو لا تملك صلاحية الوصول.</div>";return}
- messages=result.data.messages||[];
- target.innerHTML=messages.map(m=>"<div class=\"bubble "+(m.sender_id===currentUser?.id?"mine":"")+"\">"+escapeHtml(m.body)+"<small>"+escapeHtml(m.created_at)+"</small></div>").join("")||"<div class=\"empty\">لا توجد رسائل في هذه الغرفة بعد.</div>";
- target.scrollTop=target.scrollHeight;
-}
-async function logout(){await apiRequest("/api/auth/logout",{method:"POST",body:"{}"});currentUser=null;orders=[];messages=[];try{localStorage.removeItem("ah_orders");localStorage.removeItem("ah_messages")}catch{}applyAuthUI();nav("overview");toast("تم تسجيل الخروج")}
-const originalNewOrder=newOrder;newOrder=function(serviceType=""){if(!currentUser){authModal("login");toast("سجّل الدخول أولاً لإنشاء طلب");return}if(serviceType==="survey")return openSurveyBuilder();return openAcademicBuilder(serviceType)};
-render();apiRequest('/api/auth/me').then(r=>{if(r.ok&&r.data.user){currentUser=r.data.user;applyAuthUI();refreshRemoteOrders()}else applyAuthUI()}).catch(()=>applyAuthUI());
+function filterServices(){let q=$("#serviceSearch").value.toLowerCase(),c=$("#serviceFilter").value;let arr=services.filter(s=>(s.title+s.desc+s.cat).toLowerCase().includes(q)&&(!c||s.cat===c));$("#serviceCards").innerHTML=serviceCards(arr)}
+
+/* ================= modals ================= */
+function openModal(html){$("#modalBody").innerHTML=html;$("#modalBackdrop").classList.add("show")}
+function closeModal(){$("#modalBackdrop").classList.remove("show")}
+function newOrder(serviceType=""){let s=services.find(x=>x.type===serviceType);openModal(`<h2>إنشاء طلب خدمة أكاديمية</h2><form id="newOrderForm" class="form-grid"><div class="field full"><label>عنوان الطلب</label><input name="title" required value="${s?s.title:""}" placeholder="مثال: استشارة في خطة البحث"></div><div class="field"><label>نوع الخدمة</label><select name="service"><option>${s?s.title:"استشارة منهجية"}</option>${services.filter(x=>!s||x.type!==s.type).map(x=>`<option>${x.title}</option>`).join("")}</select></div><div class="field"><label>التخصص</label><select name="specialty"><option>علوم الإعلام والاتصال</option><option>العلوم الإنسانية والاجتماعية</option><option>الاقتصاد والتسيير</option><option>الحقوق</option><option>العلوم والتكنولوجيا</option><option>اللغات والترجمة</option></select></div><div class="field"><label>المنهجية المطلوبة</label><select name="method"><option>المنهج الوصفي</option><option>المنهج التحليلي</option><option>المنهج التجريبي</option><option>دراسة الحالة</option><option>المنهج المختلط</option><option>غير محدد / أحتاج استشارة</option></select></div><div class="field"><label>لغة العمل</label><select name="language"><option>العربية</option><option>الفرنسية</option><option>الإنجليزية</option></select></div><div class="field"><label>الميزانية التقديرية (دج)</label><input name="budget" type="number" min="0" placeholder="مثال: 15000"></div><div class="field"><label>الموعد المطلوب</label><input name="deadline" type="date"></div><div class="field full"><label>تفاصيل الطلب</label><textarea name="brief" required placeholder="اشرح احتياجك، المرحلة التي وصلت إليها، والمطلوب بالتحديد..."></textarea></div><div class="field full"><label><input type="checkbox" required style="width:auto"> أؤكد أنني أطلب دعماً أكاديمياً مشروعاً وأحترم النزاهة العلمية وحقوق الملكية.</label></div><div class="field full"><button class="btn btn-primary">إرسال الطلب للمراجعة</button></div></form>`);$("#newOrderForm").onsubmit=e=>{e.preventDefault();let fd=new FormData(e.target),id="AH-"+(1025+orders.length);orders.unshift({id,title:fd.get("title"),service:fd.get("service"),provider:"سيتم تعيين مختص",amount:Number(fd.get("budget"))||0,deposit:0,status:"قيد مراجعة الطلب",key:"review"});save();closeModal();nav("orders");toast("تم تسجيل طلبك التجريبي بنجاح")}}
+function orderDetails(id){let o=orders.find(x=>x.id===id);if(!o)return;openModal(`<h2>تفاصيل الطلب ${o.id}</h2><div class="order-row"><div class="order-info"><b>${o.title}</b><small>${o.provider}</small></div><span class="status ${statusClass(o.key)}">${o.status}</span></div><div class="grid-2" style="margin-top:14px"><div class="pay-card"><small>قيمة الطلب</small><div class="pay-amount">${money(o.amount)}</div></div><div class="pay-card"><small>العربون التقديري (30%)</small><div class="pay-amount">${money(Math.round(o.amount*.3))}</div></div></div><p style="font-size:11px;color:#8d99b8;line-height:1.9">بعد مراجعة الطلب سيتم إرسال عرض سعر نهائي، ثم تأكيد العربون قبل بدء التنفيذ. هذه دورة تجريبية.</p><div class="modal-actions"><button class="btn btn-primary" onclick="closeModal();nav('payments')">الانتقال للمدفوعات</button><button class="btn btn-outline" onclick="closeModal();nav('messages')">فتح غرفة المحادثة</button></div>`)}
+function researcherProfile(name){let r=researchers.find(x=>x.name===name);if(!r)return;openModal(`<h2>${r.name}</h2><p>${r.field}</p><p class="stars">★★★★★ <span style="color:#8d99b8">${r.rating} · ${r.jobs} مشروعاً منجزاً · ملف موثّق تجريبياً</span></p><p style="font-size:12px;color:#8d99b8;line-height:1.8">يقدم هذا الباحث خدمات الاستشارة والتوجيه ضمن تخصصه. يمكنك إرسال طلب ليتم التواصل معك.</p><button class="btn btn-primary" onclick="closeModal();newOrder()">اطلب استشارة</button>`)}
+function preview(){openModal(`<h2>معاينة وثيقة — نموذج تجريبي</h2><div class="watermark-preview"><h3>دليل إعداد البحث الأكاديمي</h3><p>تبدأ عملية إعداد البحث بتحديد موضوع واضح قابل للدراسة، ثم صياغة الإشكالية والأسئلة البحثية بما يتناسب مع طبيعة التخصص وأهداف الدراسة.</p><p>يتم اختيار المنهج العلمي وأدوات جمع البيانات بناءً على طبيعة المشكلة البحثية، مع الالتزام بالتوثيق العلمي والأمانة الأكاديمية.</p><p>هذه معاينة توضيحية فقط. العلامة المائية الظاهرة نموذج بصري، وليست نظام حماية ملفات حقيقياً.</p></div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">إغلاق المعاينة</button></div>`)}
+function payDeposit(){openModal(`<h2>محاكاة دفع العربون</h2><div class="pay-card"><span class="tag">بيئة تجريبية</span><div class="pay-amount">5,400 دج</div><p style="font-size:11px;color:#8d99b8;line-height:1.8">هذه عملية محاكاة فقط. لن يتم خصم أي مبلغ ولن يتم الاتصال ببوابة دفع.</p><label class="field"><span>طريقة الدفع</span><select id="demoPayMethod"><option>الدفع الإلكتروني (محاكاة)</option><option>الدفع اليدوي (إثبات تجريبي)</option></select></label><button class="btn btn-primary" style="margin-top:16px" id="confirmDemoPay">تأكيد المحاكاة</button></div>`);$("#confirmDemoPay").onclick=()=>{closeModal();toast("نجحت المحاكاة فقط — لم يتم دفع أموال حقيقية")}}
+function exportCSV(){let rows=[["رقم الطلب","العنوان","المقدم","القيمة","الحالة"],...orders.map(o=>[o.id,o.title,o.provider,o.amount,o.status])];let csv="\\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="academia-hub-orders-demo.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير ملف الطلبات")}
+
+/* ================= global ================= */
+$("#sidebar").addEventListener("click",e=>{let b=e.target.closest("[data-page]");if(b){e.preventDefault();nav(b.dataset.page)}});
+$("#roleSelect").onchange=e=>{role=e.target.value;document.body.className="role-"+role;$("#userRole").textContent={student:"طالب جامعي",researcher:"باحث / مقدم خدمة",staff:"مسؤول العمليات",admin:"مدير النظام"}[role];$("#userName").textContent={student:"أحمد محمد",researcher:"د. سمير بوزيان",staff:"مسؤول العمليات",admin:"مدير النظام"}[role];if(role==="admin")nav("admin");else if(role==="staff")nav("manage");else nav("overview");toast("تم تبديل وضع العرض إلى "+$("#userRole").textContent)};
+$("#modalClose").onclick=closeModal;$("#modalBackdrop").onclick=e=>{if(e.target.id==="modalBackdrop")closeModal()};
+$("#mobileMenu").onclick=()=>$("#sidebar").classList.toggle("open");
+$("#notifyBtn").onclick=()=>toast("لا توجد إشعارات جديدة في النسخة التجريبية");
+$("#langBtn").onclick=()=>{currentLang=currentLang==="ar"?"fr":currentLang==="fr"?"en":"ar";$("#langBtn").textContent=currentLang.toUpperCase()+" ▾";toast("تم تغيير تفضيل اللغة التجريبي؛ المحتوى الأساسي ما زال عربياً")};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+save();render();
