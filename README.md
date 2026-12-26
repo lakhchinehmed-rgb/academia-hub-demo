@@ -1,5 +1,8 @@
 # Academia Hub
 
+> **Latest update:** the UI was fully redesigned with interactive 3D elements (WebGL hero scene, tilt & flip cards, 3D books and credit card) — all demo features unchanged.
+
+
 منصة عربية لإدارة الخدمات الأكاديمية والطلبات البحثية والتواصل بين الطلبة والباحثين وفريق المنصة.
 
 ## روابط
