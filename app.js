@@ -45,12 +45,44 @@ let messages=JSON.parse(localStorage.getItem("ah_messages")||"null")||[
 {who:"them",text:"مرحباً، اطلعت على تفاصيل طلبك. هل لديك دليل المنهجية الخاص بالكلية؟",time:"10:32"},
 {who:"me",text:"نعم، سأرفقه هنا. شكراً لك.",time:"10:35"}
 ];
+let attachments=JSON.parse(localStorage.getItem("ah_files")||"null")||[
+{id:"F-1001",name:"خطة-البحث-النهائية.pdf",size:842000,order:"AH-1024",who:"student",status:"accepted",progress:100,time:"أمس · 14:20"},
+{id:"F-1002",name:"جدول-البيانات.xlsx",size:156000,order:"AH-1021",who:"student",status:"review",progress:100,time:"اليوم · 09:05"}
+];
 let page="overview", role="student", currentLang="ar";
 const titles={overview:"نظرة عامة",services:"الخدمات الأكاديمية",researchers:"الباحثون والخبراء",orders:"طلباتي ومشاريعي",messages:"غرف المحادثة",library:"المكتبة الأكاديمية",payments:"المدفوعات",referral:"الإحالات والأرباح",manage:"إدارة الطلبات",admin:"لوحة الإدارة"};
 
 function toast(s){let t=$("#toast");t.textContent=s;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
-function save(){localStorage.setItem("ah_orders",JSON.stringify(orders));localStorage.setItem("ah_messages",JSON.stringify(messages));$("#orderCount").textContent=orders.length}
+function save(){localStorage.setItem("ah_orders",JSON.stringify(orders));localStorage.setItem("ah_messages",JSON.stringify(messages));localStorage.setItem("ah_files",JSON.stringify(attachments));$("#orderCount").textContent=orders.length}
 function money(n){return new Intl.NumberFormat("ar-DZ").format(n)+" دج"}
+function fmtSize(b){return b>=1048576?(b/1048576).toFixed(1)+" م.ب":Math.max(1,Math.round(b/1024))+" ك.ب"}
+function fileIcon(name){const e=(name.split(".").pop()||"").toLowerCase();if(e==="pdf")return"📕";if(["doc","docx","odt","rtf"].includes(e))return"📘";if(["xls","xlsx","csv","ods"].includes(e))return"📗";if(["ppt","pptx","odp"].includes(e))return"📙";if(["png","jpg","jpeg","gif","webp","svg"].includes(e))return"🖼️";if(["zip","rar","7z"].includes(e))return"🗜️";return"📄"}
+const OK_EXT=["pdf","doc","docx","xls","xlsx","ppt","pptx","txt","csv","zip","png","jpg","jpeg","webp","rar"];
+const MAX_SIZE=10*1024*1024;
+function attachRow(a){return `<div class="file-row" data-file="${a.id}"><div class="file-icon">${fileIcon(a.name)}</div><div class="file-info"><b>${escapeHtml(a.name)}</b><small>${fmtSize(a.size)} · ${a.order} · ${a.time}</small>${a.progress<100?`<div class="file-progress"><span style="width:${a.progress}%"></span></div>`:""}</div><span class="status ${a.status==="accepted"?"done":"review"}">${a.progress<100?"جارٍ الرفع "+Math.round(a.progress)+"%":a.status==="accepted"?"مقبول ✓":"بانتظار مراجعة المقدم"}</span>${a.progress===100?`<button class="icon-btn" data-file-del="${a.id}" title="حذف">✕</button>`:""}</div>`}
+function attachList(orderId){const list=attachments.filter(a=>a.order===orderId);if(!list.length)return`<p class="empty-files">لا توجد ملفات مرفقة بعد — ارفع أول ملف لمقدم الخدمة.</p>`;return list.map(attachRow).join("")}
+function renderAttach(orderId){const box=$("#attachList");if(box)box.innerHTML=attachList(orderId)}
+function uploadFiles(orderId,files){
+  let added=0;
+  [...files].forEach(f=>{
+    const ext=(f.name.split(".").pop()||"").toLowerCase();
+    if(!OK_EXT.includes(ext)){toast(`نوع الملف ".${ext}" غير مدعوف — الحمج: PDF, Office, صور, نص, ZIP`);return}
+    if(f.size>MAX_SIZE){toast("حجم الملف يتجاوز الحد الأقصى 10 م.ب");return}
+    if(attachments.some(a=>a.name===f.name&&a.order===orderId)){toast("هذا الملف مرفّق مسبقاً");return}
+    const a={id:"F-"+Date.now().toString(36)+Math.floor(Math.random()*99),name:f.name,size:f.size,order:orderId,who:"student",status:"review",progress:0,time:new Date().toLocaleString("ar-DZ",{hour:"2-digit",minute:"2-digit",day:"numeric",month:"numeric"})};
+    attachments.unshift(a);added++;simulateUpload(a,orderId);
+  });
+  if(added){save();renderAttach(orderId)}
+}
+function simulateUpload(a,orderId){
+  const tick=setInterval(()=>{
+    a.progress=Math.min(100,a.progress+Math.random()*26+9);
+    if(a.progress>=100){clearInterval(tick);a.progress=100;save();renderAttach(orderId);
+      toast(`تم رفع "${a.name}" — أُرسل لمقدم الخدمة للمراجعة`);
+      setTimeout(()=>{a.status="accepted";save();renderAttach(orderId);if(page==="orders")render();toast(`قبل مقدم الخدمة الملف "${a.name}" ✓`)},4500);
+    } else renderAttach(orderId);
+  },420);
+}
 function statusClass(k){return k==="pending"?"pending":k==="review"?"review":k==="done"?"done":"pending"}
 function nav(p){page=p;$("#pageTitle").textContent=titles[p]||p;$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===p));$("#sidebar").classList.remove("open");render()}
 function sectionHead(title,sub,action=""){return `<div class="section-head"><div><h2>${title}</h2><p>${sub||""}</p></div>${action}</div>`}
@@ -96,7 +128,8 @@ function researcherCards(arr){return arr.map(r=>`<div class="flip" tabindex="0">
 
 function ordersPage(){return `${sectionHead("طلباتي ومشاريعي","جميع طلباتك ومراحل تنفيذها.",'<button class="btn btn-primary btn-small" data-action="new-order">＋ طلب جديد</button>')}<div class="toolbar"><select class="filter" id="orderFilter"><option value="">كل الحالات</option><option value="pending">بانتظار العربون</option><option value="review">قيد الإنجاز</option><option value="done">مكتمل</option></select></div><div class="table-wrap"><table class="data-table"><thead><tr><th>رقم الطلب</th><th>الخدمة</th><th>الباحث</th><th>القيمة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="ordersTable">${orders.map(o=>`<tr><td><b>${o.id}</b></td><td>${o.title}</td><td>${o.provider}</td><td>${money(o.amount)}</td><td><span class="status ${statusClass(o.key)}">${o.status}</span></td><td><button class="btn btn-outline btn-small" data-order="${o.id}">التفاصيل</button></td></tr>`).join("")}</tbody></table></div>`}
 
-function messagesPage(){return `${sectionHead("غرف المحادثة","تواصل مع الباحثين ضمن غرفة خاصة بكل مشروع.")}<div class="chat-layout"><div class="chat-list"><div class="chat-person active"><b>د. سمير بوزيان</b><small>طلب استشارة المنهجية · AH-1024</small></div><div class="chat-person"><b>أ. ليلى قادري</b><small>تدقيق لغوي · AH-1021</small></div></div><div class="chat-window"><div class="chat-head">د. سمير بوزيان <span class="tag">غرفة المشروع AH-1024</span></div><div class="chat-messages" id="chatMessages">${messages.map(m=>`<div class="bubble ${m.who==="me"?"mine":""}">${escapeHtml(m.text)}<small>${m.time}</small></div>`).join("")}</div><form class="chat-compose" id="chatForm"><input id="chatInput" placeholder="اكتب رسالتك هنا..." required><button class="btn btn-dark">إرسال ↗</button></form></div></div><p style="font-size:10px;color:#667191;margin-top:10px">المحادثات في هذه النسخة محفوظة محلياً على المتصفح وليست اتصالاً حقيقياً بمستخدم آخر.</p>`}
+function chatBubble(m){if(m.file)return`<div class="bubble ${m.who==="me"?"mine":""} file-bubble"><span class="fb-ic">${fileIcon(m.file)}</span><span class="fb-t"><b>${escapeHtml(m.file)}</b><small>${fmtSize(m.size||0)} · ${m.status==="accepted"?"مقبول ✓":m.status==="review"?"بانتظار مراجعة المقدم":"جارٍ الرفع..."}</small></span><small>${m.time}</small></div>`;return`<div class="bubble ${m.who==="me"?"mine":""}">${escapeHtml(m.text)}<small>${m.time}</small></div>`}
+function messagesPage(){return `${sectionHead("غرف المحادثة","تواصل مع الباحثين ضمن غرفة خاصة بكل مشروع.")}<div class="chat-layout"><div class="chat-list"><div class="chat-person active"><b>د. سمير بوزيان</b><small>طلب استشارة المنهجية · AH-1024</small></div><div class="chat-person"><b>أ. ليلى قادري</b><small>تدقيق لغوي · AH-1021</small></div></div><div class="chat-window"><div class="chat-head">د. سمير بوزيان <span class="tag">غرفة المشروع AH-1024</span></div><div class="chat-messages" id="chatMessages">${messages.map(chatBubble).join("")}</div><form class="chat-compose" id="chatForm"><label class="clip-btn" for="chatFile" title="إرفاق ملف لمقدم الخدمة">📎</label><input type="file" id="chatFile" multiple hidden><input id="chatInput" placeholder="اكتب رسالتك هنا..." required><button class="btn btn-dark">إرسال ↗</button></form></div></div><p style="font-size:10px;color:#667191;margin-top:10px">المحادثات والملفات في هذه النسخة محفوظة محلياً على المتصفح وليست اتصالاً حقيقياً بمستخدم آخر.</p>`}
 
 function libraryPage(){return `${sectionHead("المكتبة الأكاديمية","كتب ونماذج ثلاثية الأبعاد — مرّر فوق الغلاف ليُفتح.")}<div class="books">${docs.map(d=>`<div class="book-card"><div class="book ${d.c}"><div class="book-spine"></div><div class="book-pages"><p>${d.m}</p></div><div class="book-cover"><span class="book-tag">${d.tag}</span><b>${d.t}</b><small>ACADEMIA HUB</small></div></div><div class="book-info"><b>${d.t}</b><small>${d.m}</small><button class="btn btn-outline btn-small" data-action="preview">معاينة الوثيقة</button></div></div>`).join("")}</div>
 ${sectionHead("نماذج مذكرات منجزة","معاينة توضيحية لعينات من المذكرات المسلّمة — اضغط لفتح المعاينة الكاملة.")}
@@ -276,7 +309,37 @@ function bindPage(){
   let sf=$("#serviceFilter");if(sf)sf.onchange=filterServices;
   let rf=$("#researcherSearch");if(rf)rf.oninput=()=>{$("#researcherCards").innerHTML=researcherCards(researchers.filter(r=>(r.name+r.field).includes(rf.value)))};
   let of=$("#orderFilter");if(of)of.onchange=()=>{$$("#ordersTable tr").forEach((tr,i)=>tr.style.display=!of.value||orders[i]?.key===of.value?"":"none")};
-  let cf=$("#chatForm");if(cf)cf.onsubmit=e=>{e.preventDefault();let inp=$("#chatInput");if(!inp.value.trim())return;messages.push({who:"me",text:inp.value.trim(),time:new Date().toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"})});save();$("#chatMessages").innerHTML=messages.map(m=>`<div class="bubble ${m.who==="me"?"mine":""}">${escapeHtml(m.text)}<small>${m.time}</small></div>`).join("");inp.value="";$("#chatMessages").scrollTop=$("#chatMessages").scrollHeight;toast("تم حفظ الرسالة في المحاكاة المحلية")};
+  let cf=$("#chatForm");if(cf)cf.onsubmit=e=>{e.preventDefault();let inp=$("#chatInput");if(!inp.value.trim())return;messages.push({who:"me",text:inp.value.trim(),time:new Date().toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"})});save();$("#chatMessages").innerHTML=messages.map(chatBubble).join("");inp.value="";$("#chatMessages").scrollTop=$("#chatMessages").scrollHeight;toast("تم حفظ الرسالة في المحاكاة المحلية")};
+  let chatFile=$("#chatFile");if(chatFile)chatFile.onchange=()=>{
+    const files=[...chatFile.files];if(!files.length)return;
+    files.forEach(f=>{
+      const ext=(f.name.split(".").pop()||"").toLowerCase();
+      if(!OK_EXT.includes(ext)){toast(`نوع الملف ".${ext}" غير مدعوف`);return}
+      if(f.size>MAX_SIZE){toast("حجم الملف يتجاوز 10 م.ب");return}
+      const a={id:"F-"+Date.now().toString(36)+Math.floor(Math.random()*99),name:f.name,size:f.size,order:"AH-1024",who:"student",status:"review",progress:0,time:new Date().toLocaleString("ar-DZ",{hour:"2-digit",minute:"2-digit",day:"numeric",month:"numeric"})};
+      attachments.unshift(a);
+      messages.push({who:"me",file:f.name,size:f.size,status:"uploading",time:new Date().toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"})});
+      save();
+      $("#chatMessages").innerHTML=messages.map(chatBubble).join("");
+      $("#chatMessages").scrollTop=$("#chatMessages").scrollHeight;
+      simulateChatUpload(a);
+    });
+    chatFile.value="";
+  };
+}
+function simulateChatUpload(a){
+  const tick=setInterval(()=>{
+    a.progress=Math.min(100,a.progress+Math.random()*26+9);
+    if(a.progress>=100){clearInterval(tick);a.progress=100;a.status="review";save();
+      const refresh=()=>{if(page==="messages"&&$("#chatMessages"))$("#chatMessages").innerHTML=messages.map(chatBubble).join("")};
+      const idx=messages.findIndex(m=>m.file===a.name&&m.status!=="accepted");
+      if(idx>-1)messages[idx].status="review";
+      refresh();
+      toast(`تم إرسال "${a.name}" للمقدم في غرفة المحادثة`);
+      setTimeout(()=>{a.status="accepted";save();const i2=messages.findIndex(m=>m.file===a.name);if(i2>-1)messages[i2].status="accepted";save();refresh();
+        toast(`قبل د. سمير بوزيان الملف "${a.name}" ✓`)},4500);
+    }
+  },420);
 }
 function filterServices(){let q=$("#serviceSearch").value.toLowerCase(),c=$("#serviceFilter").value;let arr=services.filter(s=>(s.title+s.desc+s.cat).toLowerCase().includes(q)&&(!c||s.cat===c));$("#serviceCards").innerHTML=serviceCards(arr)}
 
@@ -284,7 +347,14 @@ function filterServices(){let q=$("#serviceSearch").value.toLowerCase(),c=$("#se
 function openModal(html){$("#modalBody").innerHTML=html;$("#modalBackdrop").classList.add("show")}
 function closeModal(){$("#modalBackdrop").classList.remove("show")}
 function newOrder(serviceType=""){let s=services.find(x=>x.type===serviceType);openModal(`<h2>إنشاء طلب خدمة أكاديمية</h2><form id="newOrderForm" class="form-grid"><div class="field full"><label>عنوان الطلب</label><input name="title" required value="${s?s.title:""}" placeholder="مثال: استشارة في خطة البحث"></div><div class="field"><label>نوع الخدمة</label><select name="service"><option>${s?s.title:"استشارة منهجية"}</option>${services.filter(x=>!s||x.type!==s.type).map(x=>`<option>${x.title}</option>`).join("")}</select></div><div class="field"><label>التخصص</label><select name="specialty"><option>علوم الإعلام والاتصال</option><option>العلوم الإنسانية والاجتماعية</option><option>الاقتصاد والتسيير</option><option>الحقوق</option><option>العلوم والتكنولوجيا</option><option>اللغات والترجمة</option></select></div><div class="field"><label>المنهجية المطلوبة</label><select name="method"><option>المنهج الوصفي</option><option>المنهج التحليلي</option><option>المنهج التجريبي</option><option>دراسة الحالة</option><option>المنهج المختلط</option><option>غير محدد / أحتاج استشارة</option></select></div><div class="field"><label>لغة العمل</label><select name="language"><option>العربية</option><option>الفرنسية</option><option>الإنجليزية</option></select></div><div class="field"><label>الميزانية التقديرية (دج)</label><input name="budget" type="number" min="0" placeholder="مثال: 15000"></div><div class="field"><label>الموعد المطلوب</label><input name="deadline" type="date"></div><div class="field full"><label>تفاصيل الطلب</label><textarea name="brief" required placeholder="اشرح احتياجك، المرحلة التي وصلت إليها، والمطلوب بالتحديد..."></textarea></div><div class="field full"><label><input type="checkbox" required style="width:auto"> أؤكد أنني أطلب دعماً أكاديمياً مشروعاً وأحترم النزاهة العلمية وحقوق الملكية.</label></div><div class="field full"><button class="btn btn-primary">إرسال الطلب للمراجعة</button></div></form>`);$("#newOrderForm").onsubmit=e=>{e.preventDefault();let fd=new FormData(e.target),id="AH-"+(1025+orders.length);orders.unshift({id,title:fd.get("title"),service:fd.get("service"),provider:"سيتم تعيين مختص",amount:Number(fd.get("budget"))||0,deposit:0,status:"قيد مراجعة الطلب",key:"review"});save();closeModal();nav("orders");toast("تم تسجيل طلبك التجريبي بنجاح")}}
-function orderDetails(id){let o=orders.find(x=>x.id===id);if(!o)return;openModal(`<h2>تفاصيل الطلب ${o.id}</h2><div class="order-row"><div class="order-info"><b>${o.title}</b><small>${o.provider}</small></div><span class="status ${statusClass(o.key)}">${o.status}</span></div><div class="grid-2" style="margin-top:14px"><div class="pay-card"><small>قيمة الطلب</small><div class="pay-amount">${money(o.amount)}</div></div><div class="pay-card"><small>العربون التقديري (30%)</small><div class="pay-amount">${money(Math.round(o.amount*.3))}</div></div></div><p style="font-size:11px;color:#8d99b8;line-height:1.9">بعد مراجعة الطلب سيتم إرسال عرض سعر نهائي، ثم تأكيد العربون قبل بدء التنفيذ. هذه دورة تجريبية.</p><div class="modal-actions"><button class="btn btn-primary" onclick="closeModal();nav('payments')">الانتقال للمدفوعات</button><button class="btn btn-outline" onclick="closeModal();nav('messages')">فتح غرفة المحادثة</button></div>`)}
+function orderDetails(id){let o=orders.find(x=>x.id===id);if(!o)return;openModal(`<h2>تفاصيل الطلب ${o.id}</h2><div class="order-row"><div class="order-info"><b>${o.title}</b><small>${o.provider}</small></div><span class="status ${statusClass(o.key)}">${o.status}</span></div><div class="grid-2" style="margin-top:14px"><div class="pay-card"><small>قيمة الطلب</small><div class="pay-amount">${money(o.amount)}</div></div><div class="pay-card"><small>العربون التقديري (30%)</small><div class="pay-amount">${money(Math.round(o.amount*.3))}</div></div></div><div class="panel attach-panel"><div class="panel-title"><b>📤 ملفات الطلب — إرسال لمقدم الخدمة</b><small>PDF · Office · صور · ZIP — حتى 10 م.ب</small></div><label class="attach-zone" for="fileInput"><span class="attach-ic">⬆️</span><b>اسحب الملفات هنا أو اضغط للاختيار</b><small>يُرسل فوراً لمقدم الخدمة للمراجعة (محاكاة محلية)</small></label><input type="file" id="fileInput" multiple hidden><div class="attach-list" id="attachList">${attachList(o.id)}</div></div><p style="font-size:11px;color:#8d99b8;line-height:1.9">بعد مراجعة الطلب سيتم إرسال عرض سعر نهائي، ثم تأكيد العربون قبل بدء التنفيذ. هذه دورة تجريبية.</p><div class="modal-actions"><button class="btn btn-primary" onclick="closeModal();nav('payments')">الانتقال للمدفوعات</button><button class="btn btn-outline" onclick="closeModal();nav('messages')">فتح غرفة المحادثة</button></div>`);
+  const fi=$("#fileInput");
+  fi.onchange=()=>{uploadFiles(o.id,fi.files);fi.value=""};
+  const zone=$(".attach-zone");
+  zone.addEventListener("dragover",e=>{e.preventDefault();zone.classList.add("drag")});
+  zone.addEventListener("dragleave",()=>zone.classList.remove("drag"));
+  zone.addEventListener("drop",e=>{e.preventDefault();zone.classList.remove("drag");uploadFiles(o.id,e.dataTransfer.files)});
+}
 function researcherProfile(name){let r=researchers.find(x=>x.name===name);if(!r)return;openModal(`<h2>${r.name}</h2><p>${r.field}</p><p class="stars">★★★★★ <span style="color:#8d99b8">${r.rating} · ${r.jobs} مشروعاً منجزاً · ملف موثّق تجريبياً</span></p><p style="font-size:12px;color:#8d99b8;line-height:1.8">يقدم هذا الباحث خدمات الاستشارة والتوجيه ضمن تخصصه. يمكنك إرسال طلب ليتم التواصل معك.</p><button class="btn btn-primary" onclick="closeModal();newOrder()">اطلب استشارة</button>`)}
 function thesisPreview(id){let t=theses.find(x=>x.id===id);if(!t)return;openModal(`<h2>معاينة مذكرة منجزة — ${t.id}</h2><div class="thesis-doc"><div class="td-cover"><small>${t.level} · ${t.year}</small><h3>${t.title}</h3><p>${t.field}<br>${t.pages} صفحة · ${t.author}</p></div><div class="td-body"><h4>الملخص</h4><p>${t.abstract}</p><h4>فهرس المحتويات</h4><ol class="td-toc">${t.toc.map(x=>`<li>${x}</li>`).join("")}</ol><h4>مقتطف من المتن</h4><p>${t.excerpt}</p></div></div><div class="td-note">نموذج توضيحي غير حقيقي أُعدّ لعرض الواجهة فقط — لا يمثّل مذكرة مسلّمة فعلياً ولا بيانات طالب حقيقية.</div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">إغلاق المعاينة</button><button class="btn btn-primary" onclick="closeModal();newOrder()">اطلب مذكرة مشابهة</button></div>`)}
 function refAction(a){
@@ -307,6 +377,16 @@ function exportCSV(){let rows=[["رقم الطلب","العنوان","المقد
 $("#sidebar").addEventListener("click",e=>{let b=e.target.closest("[data-page]");if(b){e.preventDefault();nav(b.dataset.page)}});
 $("#roleSelect").onchange=e=>{role=e.target.value;document.body.className="role-"+role;$("#userRole").textContent={student:"طالب جامعي",researcher:"باحث / مقدم خدمة",staff:"مسؤول العمليات",admin:"مدير النظام"}[role];$("#userName").textContent={student:"أحمد محمد",researcher:"د. سمير بوزيان",staff:"مسؤول العمليات",admin:"مدير النظام"}[role];if(role==="admin")nav("admin");else if(role==="staff")nav("manage");else nav("overview");toast("تم تبديل وضع العرض إلى "+$("#userRole").textContent)};
 $("#modalClose").onclick=closeModal;$("#modalBackdrop").onclick=e=>{if(e.target.id==="modalBackdrop")closeModal()};
+document.addEventListener("click",e=>{
+  const del=e.target.closest("[data-file-del]");
+  if(!del)return;
+  e.preventDefault();e.stopPropagation();
+  const id=del.dataset.fileDel;
+  attachments=attachments.filter(x=>x.id!==id);save();
+  const zone=$("#attachList");
+  if(zone){const oid=((($("#modalBody h2")||{}).textContent||"").match(/AH-\d+/)||[])[0];if(oid)zone.innerHTML=attachList(oid)}
+  toast("تم حذف الملف من المحاكاة المحلية");
+},true);
 $("#mobileMenu").onclick=()=>$("#sidebar").classList.toggle("open");
 $("#notifyBtn").onclick=()=>toast("لا توجد إشعارات جديدة في النسخة التجريبية");
 $("#langBtn").onclick=()=>{currentLang=currentLang==="ar"?"fr":currentLang==="fr"?"en":"ar";$("#langBtn").textContent=currentLang.toUpperCase()+" ▾";toast("تم تغيير تفضيل اللغة التجريبي؛ المحتوى الأساسي ما زال عربياً")};
